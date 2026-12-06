@@ -246,6 +246,7 @@ details.form summary{font-weight:700;cursor:pointer}
 .qbar{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--accent-soft);border:1px solid var(--line)}
 .qbar .tx{font-size:.9rem;line-height:1.35}
 .qbar .btn{flex:none}
+.qbar.apk{color:inherit;text-decoration:none;background:var(--surface)}
 ol.how{margin:0;padding-left:22px;display:grid;gap:12px}
 ol.how li{line-height:1.45}
 ol.how .btn{margin-top:6px}
@@ -318,6 +319,7 @@ ol.how .btn{margin-top:6px}
         </div>
       </div></div>
       <div class="wrap">
+        <a class="qbar apk" id="apkBar" hidden href="../android/Preparation.apk" download><svg class="i"><use href="#i-cam"/></svg><div class="tx"><b>Lecture du bon plus précise avec l'appli Android</b><br>Comme l'appli Preuve de livraison. Touche ici pour la télécharger.</div></a>
         <div class="qbar" id="qBar" hidden><svg class="i"><use href="#i-cloud"/></svg><div class="tx" id="qTxt"></div><button class="btn sm" id="qGo">Réessayer</button></div>
         <div class="sec-t">Posées aujourd'hui <small id="nPrep"></small></div>
         <div id="prepList"></div>
@@ -854,6 +856,8 @@ function setClient(c, r){
   if(c){ cur.name=c.name; cur.code=c.code||r.code||""; cur.tour=c.tour||UNK; cur.places=c.places||1; }
   else { if(r.guess!==undefined) cur.name=r.guess; cur.code=r.code||cur.code||""; cur.tour=UNK; }
 }
+// Navigateur d'un téléphone Android (pas l'appli) : proposer l'appli, qui lit le bon avec le téléphone (ML Kit)
+$("apkBar").hidden = !(/Android/i.test(navigator.userAgent) && !(window.Android && window.Android.ocrImage));
 $("inCam").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(f) onPhoto(f); };
 $("inGal").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(f) onPhoto(f); };
 $("btnType").onclick=()=>{ cur=newCur(null); openPlace(); openPick(""); };
