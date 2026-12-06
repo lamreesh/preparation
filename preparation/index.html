@@ -713,17 +713,16 @@ let mapN=0;
 
 // Tapis roulant en angle (un bras vertical + un bras horizontal) dessiné d'une seule pièce : rails verts, bande sombre, rouleaux, tambours aux bouts, rouleau d'angle
 function ellSvg(e,FONT){
-  const v=e.v, h=e.h, R="var(--machine)", poly=(pts,ins)=>pts.map(p=>p[0]+" "+p[1]).join(" ");
+  const v=e.v, h=e.h, R="var(--machine)", poly=pts=>pts.map(p=>p[0]+" "+p[1]).join(" "), k=Math.min(v.gw,h.gh)/2;
   const L=i=>[[v.gx+i,v.gy+i],[v.gx+v.gw-i,v.gy+i],[v.gx+v.gw-i,h.gy+h.gh-i],[h.gx+i,h.gy+h.gh-i],[h.gx+i,h.gy+i],[v.gx+i,h.gy+i]];
   let s=`<g pointer-events="none">`;
-  s+=`<polygon points="${poly(L(.3))}" fill="${R}" stroke="${R}" stroke-width=".6" stroke-linejoin="round"/>`;                 // rails
-  s+=`<polygon points="${poly(L(.62))}" fill="#35424D" stroke="#35424D" stroke-width=".28" stroke-linejoin="round"/>`;           // bande
-  const x0=v.gx+.5, x1=v.gx+v.gw-.5, y0=h.gy+.5, y1=h.gy+h.gh-.5, r=Math.min(v.gw,h.gh)/2-.38;
-  for(let p=v.gy+1.6;p<h.gy+.5;p+=.5) s+=`<line x1="${x0}" y1="${p}" x2="${x1}" y2="${p}" stroke="#fff" stroke-opacity=".26" stroke-width=".07"/>`;
-  for(let p=h.gx+1.6;p<v.gx+.5;p+=.5) s+=`<line x1="${p}" y1="${y0}" x2="${p}" y2="${y1}" stroke="#fff" stroke-opacity=".26" stroke-width=".07"/>`;
-  const drum=(cx,cy,rr)=>`<circle cx="${cx}" cy="${cy}" r="${rr}" fill="#5A6A77" stroke="#fff" stroke-opacity=".6" stroke-width=".06"/><circle cx="${cx}" cy="${cy}" r="${rr*.35}" fill="#fff" fill-opacity=".7"/>`;
-  s+=drum(v.gx+v.gw/2, v.gy+.62+r, r)+drum(h.gx+.62+r, h.gy+h.gh/2, r);                                                         // tambours aux deux bouts
-  s+=drum(v.gx+v.gw/2, h.gy+h.gh/2, r*.8);                                                                                       // rouleau d'angle
+  s+=`<polygon points="${poly(L(.3*k))}" fill="${R}" stroke="${R}" stroke-width="${.6*k}" stroke-linejoin="round"/>`;                 // rails
+  s+=`<polygon points="${poly(L(.62*k))}" fill="#35424D" stroke="#35424D" stroke-width="${.28*k}" stroke-linejoin="round"/>`;           // bande
+  const x0=v.gx+.55*k, x1=v.gx+v.gw-.55*k, y0=h.gy+.55*k, y1=h.gy+h.gh-.55*k, r=.42*k, st=.7*k;
+  for(let p=v.gy+2.6*k;p<h.gy+.3*k;p+=st) s+=`<line x1="${x0}" y1="${p}" x2="${x1}" y2="${p}" stroke="#fff" stroke-opacity=".28" stroke-width="${.07*k+.02}"/>`;
+  for(let p=h.gx+2.6*k;p<v.gx+.3*k;p+=st) s+=`<line x1="${p}" y1="${y0}" x2="${p}" y2="${y1}" stroke="#fff" stroke-opacity=".28" stroke-width="${.07*k+.02}"/>`;
+  const drum=(cx,cy,rr)=>`<circle cx="${cx}" cy="${cy}" r="${rr}" fill="#5A6A77" stroke="#fff" stroke-opacity=".6" stroke-width="${.06*k+.02}"/><circle cx="${cx}" cy="${cy}" r="${rr*.35}" fill="#fff" fill-opacity=".7"/>`;
+  s+=drum(v.gx+v.gw/2, v.gy+1.1*k+r, r)+drum(h.gx+1.1*k+r, h.gy+h.gh/2, r)+drum(v.gx+v.gw/2, h.gy+h.gh/2, r*.9);                    // tambours aux bouts + rouleau d'angle
   return s+`</g>`;
 }
 function mapSvg(o){
@@ -1624,10 +1623,11 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-06-j";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+const BUILD="2026-12-06-k";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
 async function checkBuild(){ try{ if(cur) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
+setInterval(()=>{ if(!document.hidden) checkBuild(); },60000);
 window.addEventListener("online",()=>{ if(me){ sync(); setTimeout(pump,1500); } });
 
 me=lsGet("pr_session");
