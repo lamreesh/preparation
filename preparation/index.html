@@ -135,6 +135,8 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
 .cl .nm{font-size:1.3rem;font-weight:800;line-height:1.15;word-break:break-word}
 .cl .cd{font-size:.86rem;color:var(--ink-2)}
 .cl .inp{margin-top:4px}
+.cl textarea.nmin{height:auto;min-height:54px;padding:14px;line-height:1.25;resize:none;overflow:hidden;font-family:inherit;font-weight:700;display:block}
+.cl.unk{flex-wrap:wrap}.cl.unk .tx{flex:1 1 150px;min-width:0}.cl.unk #plChange{flex:1 1 100%;height:48px}
 .box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--shadow);margin-top:12px}
 .warn{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--accent-soft);font-weight:600;display:flex;gap:10px;align-items:flex-start}
 .warn.bad{background:var(--bad-soft)}
@@ -440,7 +442,7 @@ ol.how .btn{margin-top:6px}
         <div class="tx">
           <div class="lbl">Client</div>
           <div id="plKnown"><div class="nm" id="plName"></div><div class="cd" id="plCode"></div></div>
-          <div id="plUnknown" hidden><input class="inp" id="plNameIn" placeholder="Nom du client" aria-label="Nom du client"></div>
+          <div id="plUnknown" hidden><textarea class="inp nmin" id="plNameIn" rows="1" placeholder="Nom du client" aria-label="Nom du client" autocapitalize="words" enterkeyhint="done"></textarea></div>
         </div>
         <button class="btn" id="plChange">Changer</button>
       </div>
@@ -875,7 +877,8 @@ function renderPlace(){
   $("plKnown").hidden=!known; $("plUnknown").hidden=known;
   if(known){ $("plName").textContent=cur.client.name; $("plCode").textContent=[cur.client.code, "Tour habituel : "+cur.client.tour].filter(Boolean).join(" · "); }
   else if(document.activeElement!==$("plNameIn")) $("plNameIn").value=cur.name||"";
-  $("plChange").textContent = known ? "Changer" : "Liste";
+  $("plName").closest(".cl").classList.toggle("unk",!known); fitName();
+  $("plChange").textContent = known ? "Changer" : "Choisir dans la liste des clients";
   document.querySelectorAll("#plSize button").forEach(b=>b.classList.toggle("on", +b.dataset.p===cur.places));
   const w=[];   // [classe, html déjà sûr]
   if(!known && cur.tour===UNK) w.push(["bad", cur.failed ? "Bon illisible. Écris le nom du client, ou choisis-le dans la liste. En attendant, pose la commande dans « Autres »."
@@ -897,7 +900,7 @@ function renderPlace(){
   if(lines.length){ ln.innerHTML=`<span>Lu sur le bon :</span>`;
     lines.forEach(l=>{ const b=document.createElement("button"); b.className="chip"; b.textContent=l;
       b.onpointerdown=e=>e.preventDefault();          // le champ du nom reste ouvert : le toucher n'est pas perdu
-      b.onclick=()=>{ $("plNameIn").value=l; $("plNameIn").blur(); applyName(l); }; ln.appendChild(b); }); }
+      b.onclick=()=>{ $("plNameIn").value=l; fitName(); $("plNameIn").blur(); applyName(l); }; ln.appendChild(b); }); }
   const al=$("plAlts"); al.innerHTML="";
   if(cur.alts.length){ al.innerHTML=`<span>C'est plutôt :</span>`;
     cur.alts.forEach(c=>{ const b=document.createElement("button"); b.className="chip"; b.innerHTML=`<i style="background:${esc(tourOf(c.tour).color)}"></i>${esc(c.name)}`;
@@ -908,7 +911,9 @@ function renderPlace(){
 }
 function openPlace(){ renderPlace(); if($("place").hidden) openSheet("place"); sync(); }
 document.querySelectorAll("#plSize button").forEach(b=>b.onclick=()=>{ if(!cur) return; cur.places=+b.dataset.p; renderPlace(); });
-$("plNameIn").oninput=()=>{ cur.name=$("plNameIn").value; $("plOk").disabled=!cur.name.trim() || !(cur.pred||[]).length; };
+function fitName(){ const e=$("plNameIn"); e.style.height="auto"; e.style.height=e.scrollHeight+2+"px"; }
+$("plNameIn").onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); e.target.blur(); } };
+$("plNameIn").oninput=()=>{ fitName(); cur.name=$("plNameIn").value; $("plOk").disabled=!cur.name.trim() || !(cur.pred||[]).length; };
 // Nom tapé ou touché : si c'est un client de la liste, on le reconnaît (avec son tour) ; sinon on propose les clients proches
 function applyName(v){ if(!cur || cur.client) return; cur.name=titleCase(v);
   const m=cur.name ? matchName(cur.name) : {exact:null, near:[]};
