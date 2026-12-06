@@ -90,7 +90,11 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
 .chip{flex:none;display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 15px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-weight:700;font-size:.92rem;white-space:nowrap}
 .chip i{width:11px;height:11px;border-radius:50%;flex:none}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.search{display:flex;align-items:center;gap:10px;background:var(--surface);color:var(--ink);border-radius:16px;padding:0 8px 0 16px;min-height:62px;border:1.5px solid var(--line);box-shadow:0 2px 8px rgba(20,40,60,.05)}
+.qsug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(20,40,60,.22);overflow:hidden}
+.qsug button{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:1.1rem;font-weight:800;color:var(--ink);cursor:pointer}
+.qsug button:last-child{border-bottom:0}.qsug button:active{background:var(--surface-2)}
+.qsug .dt{width:12px;height:12px;border-radius:50%;flex:none}.qsug small{margin-left:auto;font-weight:700;color:var(--ink-2);font-size:.8rem;white-space:nowrap}
+.search{position:relative;display:flex;align-items:center;gap:10px;background:var(--surface);color:var(--ink);border-radius:16px;padding:0 8px 0 16px;min-height:62px;border:1.5px solid var(--line);box-shadow:0 2px 8px rgba(20,40,60,.05)}
 .search.flat{box-shadow:var(--shadow);border:1px solid var(--line);min-height:54px}
 .search input{flex:1;border:0;background:none;outline:none;font-size:1.18rem;font-weight:600;min-width:0;height:60px}
 .search.flat input{height:52px;font-size:1.05rem}
@@ -339,6 +343,7 @@ ol.how .btn{margin-top:6px}
         <div class="search"><svg class="i"><use href="#i-search"/></svg>
           <input id="q" type="search" inputmode="search" placeholder="Nom ou numéro du client" autocomplete="off" aria-label="Nom ou numéro du client">
           <button class="ib" id="qClr" aria-label="Effacer" hidden><svg class="i"><use href="#i-x"/></svg></button>
+          <div class="qsug" id="qSug" role="listbox" hidden></div>
         </div>
       </div></div>
       <div class="chips" id="tourChips"></div>
@@ -648,7 +653,7 @@ function allocCells(tourName, places, excludeId){
   const z=S.tours.find(t=>t.name===tourName); if(!z) return [];
   const others=activeTours().filter(t=>t.name!==z.name);
   const occ=new Set(); S.orders.forEach(o=>{ if(o.id!==excludeId) (o.cells||[]).forEach(c=>occ.add(c[0]+","+c[1])); });
-  const res=[], n=Math.max(1,Math.min(places||1,8));
+  const res=[], n=Math.max(1,Math.min(places||1,8)), ma=mainAisle(z);
   // 1) la zone du tour : le client reste sur UNE ligne droite (colonne) face au couloir. S'il ne reste qu'une place
   //    dans la colonne mais qu'il en faut deux, on passe à la colonne suivante (ou à l'autre côté).
   const free=zoneCells(z).list.filter(c=>!occ.has(c[0]+","+c[1]));
@@ -660,7 +665,8 @@ function allocCells(tourName, places, excludeId){
     for(let gx=0;gx<FLOOR.w;gx++) for(let gy=0;gy<FLOOR.h;gy++){
       if(occ.has(gx+","+gy) || inAisle(gx,gy)) continue;
       const inside=inRect(z,[gx,gy]), other=inside?null:others.find(t=>inRect(t,[gx,gy]));
-      const key=[inside?0:(other && other.name===UNK?2:1), inside?0:rectDist(z,gx,gy), (!inside && other)?1:0, gy, -aisleDist(gx,gy), gx];
+      const same=gx>=z.gx && gx<z.gx+z.gw;   // zone pleine : la ligne s'allonge dans les mêmes colonnes (la zone voisine se décale d'autant)
+      const key=[inside?0:(other && other.name===UNK?2:1), (inside||same)?0:1, (same&&!inside)?colRank(ma,gx):0, inside?0:rectDist(z,gx,gy), (!inside && other)?1:0, gy, -aisleDist(gx,gy), gx];
       if(!bk || cmpKey(key,bk)<0){ bk=key; best=[gx,gy]; }
     }
     if(!best) break; occ.add(best[0]+","+best[1]); res.push(best);
@@ -1224,8 +1230,22 @@ function renderDrv(){
   if(S.orders.length) S.orders.forEach(o=>list.appendChild(orderRow(o))); else list.innerHTML=`<div class="empty">Aucun bon scanné aujourd'hui.</div>`;
   box.appendChild(list);
 }
-$("q").oninput=renderDrv;
-$("qClr").onclick=()=>{ $("q").value=""; renderDrv(); $("q").focus(); };
+function showQSug(){
+  const el=$("qSug"), q=$("q").value.trim();
+  if(!q || document.activeElement!==$("q")){ el.hidden=true; return; }
+  const seen=new Set(), l=[];
+  S.clients.filter(c=>matchQ(c.name,c.code,q)).forEach(c=>{ seen.add(norm(c.name)); l.push({name:c.name, tour:c.tour}); });
+  S.orders.forEach(o=>{ const k=norm(o.client_name); if(k && !seen.has(k) && matchQ(o.client_name,o.code||"",q)){ seen.add(k); l.push({name:o.client_name, tour:o.tour}); } });
+  el.innerHTML=""; l.slice(0,6).forEach(c=>{ const b=document.createElement("button"); b.type="button"; b.setAttribute("role","option");
+    b.innerHTML='<i class="dt"></i><span></span><small></small>'; b.children[0].style.background=tourOf(c.tour).color; b.children[1].textContent=c.name; b.children[2].textContent=c.tour||"";
+    b.onpointerdown=e=>e.preventDefault(); b.onclick=()=>{ $("q").value=c.name; el.hidden=true; $("q").blur(); renderDrv(); };
+    el.appendChild(b); });
+  el.hidden=!el.children.length;
+}
+$("q").oninput=()=>{ renderDrv(); showQSug(); };
+$("q").onfocus=showQSug; $("q").onblur=()=>{ $("qSug").hidden=true; };
+$("q").onkeydown=e=>{ if(e.key==="Enter"){ $("qSug").hidden=true; $("q").blur(); } };
+$("qClr").onclick=()=>{ $("q").value=""; $("qSug").hidden=true; renderDrv(); $("q").focus(); };
 
 /* ================= Admin ================= */
 const isEditing = root => { const a=document.activeElement; return !!(a && root.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)); };
@@ -1581,7 +1601,7 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-06-d";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+const BUILD="2026-12-06-f";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
 async function checkBuild(){ try{ if(cur) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
