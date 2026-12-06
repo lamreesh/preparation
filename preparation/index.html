@@ -444,6 +444,7 @@ ol.how .btn{margin-top:6px}
       </div>
       <button class="seebon o2" id="plSee" hidden><svg class="i"><use href="#i-img"/></svg>Voir le bon scanné en grand</button>
       <div id="plWarns" class="o2"></div>
+      <div class="alts o3" id="plLines"></div>
       <div class="alts o3" id="plAlts"></div>
       <div class="box o5">
         <div class="lbl">Place prise par la commande</div>
@@ -760,38 +761,56 @@ const ADDRESS=/\b\d{4}\s+[A-Za-zÀ-ÿ]|straat|laan|plein|\blei\b|\bweg\b|\brue\b
 const CUST_CODE=/\s*\bBE\s?[0-9O]{5,7}\b.*$/i;
 function cleanName(x){ x=x.replace(CUST_CODE,"").replace(/\(\s*\d+\s*\)\s*$/,"").replace(/^verdeelgroep\s*\d*\s*[-–:]\s*/i,"").trim(); return titleCase(x); }
 function normItems(items){ return (items||[]).map((x,i)=>typeof x==="string"?{t:x,top:i*10,h:0}:x).map(x=>({t:String(x.t||"").trim(),top:+x.top||0,h:+x.h||0})).filter(x=>x.t); }
-function guessName(items){
+// Les règles de l'appli « Preuve de livraison » : 1) ligne « verdeelgroep »  2) ligne avec le numéro client BE…
+// 3) « Klant : … »  4) le plus grand texte, en haut du bon. Renvoie aussi les lignes qui ressemblent à un nom (boutons).
+function readNote(items){
   items=[...items].sort((a,b)=>a.top-b.top); items.forEach(it=>{ it.c=cleanName(it.t); });
   const wordy=x=>{ const w=x.split(/\s+/).filter(Boolean); const L=w.map(v=>v.replace(/[^A-Za-zÀ-ÿ]/g,"").length); return Math.max(0,...L)>=4 && L.reduce((a,b)=>a+b,0)/w.length>=2.6; };
   const ok=it=>it.c.length>=3 && (it.c.match(/[A-Za-zÀ-ÿ]/g)||[]).length>=3 && wordy(it.c) && !HEADER_WORDS.test(it.c) && !ADDRESS.test(it.c) && !/\d{3,}/.test(it.c);
-  for(const it of items) if(/verdeelgroep/i.test(it.t) && ok(it)) return it.c;
-  for(const it of items) if(/\bBE\s?[0-9O]{5,7}\b/i.test(it.t) && !/\d\.\d{3}\.\d{3}/.test(it.t) && ok(it)) return it.c;
-  for(const it of items){ const m=it.t.match(CLIENT_KEYS); if(m && m[2] && m[2].trim().length>1 && !HEADER_WORDS.test(m[2]) && !/^\d+$/.test(m[2].trim())) return cleanName(m[2]); }
-  const cands=items.filter(ok); if(!cands.length) return "";
-  const minT=items[0].top, span=Math.max(1,items[items.length-1].top-minT); let best=null, bs=-1;
-  cands.forEach(it=>{ let sc=it.h||1; if((it.top-minT)/span<0.4) sc*=1.4; if(sc>bs){ bs=sc; best=it; } });
-  return best ? best.c : "";
+  const cands=items.filter(ok); let name="", how="";
+  for(const it of items) if(/verdeelgroep/i.test(it.t) && ok(it)){ name=it.c; how="groupe"; break; }
+  if(!name) for(const it of items) if(/\bBE\s?[0-9O]{5,7}\b/i.test(it.t) && !/\d\.\d{3}\.\d{3}/.test(it.t) && ok(it)){ name=it.c; how="numero"; break; }
+  if(!name) for(const it of items){ const m=it.t.match(CLIENT_KEYS); if(m && m[2] && m[2].trim().length>1 && !HEADER_WORDS.test(m[2]) && !/^\d+$/.test(m[2].trim())){ name=cleanName(m[2]); how="klant"; break; } }
+  if(!name && cands.length){ how="taille";
+    const minT=items[0].top, span=Math.max(1,items[items.length-1].top-minT); let best=null, bs=-1;
+    cands.forEach(it=>{ let sc=it.h||1; if((it.top-minT)/span<0.4) sc*=1.4; if(sc>bs){ bs=sc; best=it; } });
+    if(best) name=best.c;
+  }
+  const seen=new Set();
+  const lines=cands.slice().sort((x,y)=>y.h-x.h).map(it=>it.c).filter(c=>c.length<=45 && !seen.has(norm(c)) && seen.add(norm(c)));
+  return {name, lines, how};
 }
-// Compare le texte du bon avec la liste des clients : numéro client d'abord, puis le nom (même avec quelques fautes de lecture)
-function clientScore(c, items, fullToks, codes){
-  let s = c.code && codes.includes(c.code.replace(/\s/g,"").toUpperCase()) ? 1.2 : 0;
-  const ct=toks(c.name); if(!ct.length) return s;
-  for(const it of items){ const lt=toks(it.t); if(!lt.length) continue;
-    const hit=ct.filter(a=>lt.some(b=>tokEq(a,b))).length;
-    s=Math.max(s, 2*hit/(ct.length+lt.length)*Math.sqrt(hit/ct.length) + (hit===ct.length?0.15:0)); }
-  const hit=ct.filter(a=>fullToks.some(b=>tokEq(a,b))).length;
-  return Math.max(s, 0.85*hit/ct.length);
+function guessName(items){ return readNote(items).name; }
+// Ressemblance entre le nom d'un client et une ligne lue (accepte quelques fautes de lecture)
+function nameScore(name, line){
+  const ct=toks(name), lt=toks(line); if(!ct.length || !lt.length) return 0;
+  const hit=ct.filter(a=>lt.some(b=>tokEq(a,b))).length; if(!hit) return 0;
+  return 2*hit/(ct.length+lt.length)*Math.sqrt(hit/ct.length) + (hit===ct.length?0.15:0);
 }
+const beCodes = txt => [...String(txt||"").toUpperCase().matchAll(/\bBE\s?([0-9O]{5,7})\b/g)].map(m=>"BE"+m[1].replace(/O/g,"0"));
+// Le nom est trouvé avec les règles de l'appli Preuve. La liste des clients sert ensuite à reconnaître CE nom :
+// numéro client BE d'abord, puis le nom lu, puis les autres lignes qui ressemblent à un nom (jamais les adresses ni les produits).
 function analyze(raw){
-  const items=normItems(raw), full=items.map(x=>x.t).join("\n");
-  const codes=[...full.toUpperCase().matchAll(/\bBE\s?([0-9O]{5,7})\b/g)].map(m=>"BE"+m[1].replace(/O/g,"0"));
-  const ft=toks(full);
-  const sc=S.clients.map(c=>({c,s:clientScore(c,items,ft,codes)})).sort((a,b)=>b.s-a.s);
-  const best=sc[0], second=sc[1], guess=guessName(items), code=codes[0]||"";
-  const alts=(min,ex)=>sc.filter(x=>x.s>=min && x.c!==ex).slice(0,3).map(x=>x.c);
-  if(best && best.s>=0.75 && (!second || best.s-second.s>=0.15 || best.s>=1.2)) return {client:best.c, conf:"ok", alts:alts(0.45,best.c), guess, code};
-  if(best && best.s>=0.45) return {client:best.c, conf:"check", alts:alts(0.3,best.c), guess, code};
-  return {client:null, conf:"unknown", alts:alts(0.3,null), guess, code};
+  const items=normItems(raw), rd=readNote(items), codes=beCodes(items.map(x=>x.t).join("\n"));
+  const sure = rd.how && rd.how!=="taille";   // nom trouvé par une règle sûre : les autres lignes ne font que proposer un client
+  const sc=S.clients.map(c=>{
+    let g = c.code && codes.includes(c.code.replace(/\s/g,"").toUpperCase()) ? 1.2 : 0;   // numéro client ou nom lu
+    if(rd.name) g=Math.max(g, nameScore(c.name, rd.name));
+    let o=0; rd.lines.forEach(l=>{ if(l!==rd.name) o=Math.max(o, 0.9*nameScore(c.name, l)); });   // autres lignes
+    return {c, s: sure ? g : Math.max(g,o), g, o};
+  }).sort((a,b)=>b.s-a.s);
+  const best=sc[0], second=sc[1], guess=rd.name, code=codes[0]||"", lines=rd.lines.slice(0,12);
+  // propositions : proches du nom lu, ou très proches d'une autre ligne (pas un simple mot commun avec un produit)
+  const alts=(min,ex)=>sc.filter(x=>x.c!==ex && (x.g>=min || x.o>=0.45)).sort((a,b)=>Math.max(b.g,b.o)-Math.max(a.g,a.o)).slice(0,3).map(x=>x.c);
+  if(best && best.s>=0.75 && (!second || best.s-second.s>=0.15 || best.s>=1.2)) return {client:best.c, conf:"ok", alts:alts(0.45,best.c), guess, code, lines};
+  if(best && best.s>=0.45) return {client:best.c, conf:"check", alts:alts(0.3,best.c), guess, code, lines};
+  return {client:null, conf:"unknown", alts:alts(0.3,null), guess, code, lines};
+}
+// Un nom tapé ou touché à la main : le client de la liste qui lui correspond (presque mot pour mot), et les clients proches
+function matchName(name){
+  const sc=S.clients.map(c=>({c,s:nameScore(c.name,name)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
+  const exact = sc[0] && sc[0].s>=1 && (!sc[1] || sc[0].s-sc[1].s>=0.15) ? sc[0].c : null;
+  return {exact, near: sc.filter(x=>x.s>=0.45 && x.c!==exact).slice(0,3).map(x=>x.c)};
 }
 let ocrToken=0, ocrTimer=null;
 function runOcr(dataUrl){
@@ -821,17 +840,17 @@ window.onOcrError=function(){
 function loadImg(src){ return new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=src; }); }
 function toJpeg(im,max,q){ const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)); const c=document.createElement("canvas");
   c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); return c.toDataURL("image/jpeg",q); }
-const newCur = photo => ({id:uuid(), photo, reading:false, client:null, name:"", code:"", tour:UNK, conf:"unknown", alts:[], places:1});
+const newCur = photo => ({id:uuid(), photo, reading:false, client:null, name:"", code:"", tour:UNK, conf:"unknown", alts:[], lines:[], places:1});
 async function onPhoto(file){
   let im; try{ im=await loadImg(URL.createObjectURL(file)); }catch(e){ toast("Impossible de lire la photo. Réessaie."); return; }
   const photo=toJpeg(im,1800,0.82);          // lisible dans Google Drive, et assez net pour la lecture du nom
   cur=newCur(photo); cur.reading=true;
   $("waitImg").src=photo; $("wait").hidden=false;
-  runOcr(photo);
+  runOcr(toJpeg(im,2000,0.9));               // lecture du nom : même image que l'appli Preuve de livraison
 }
 function setClient(c, r){
   r=r||{};
-  cur.client=c||null; cur.conf=r.conf || (c?"ok":"unknown"); cur.alts=r.alts||[]; cur.failed=!!r.failed;
+  cur.client=c||null; cur.conf=r.conf || (c?"ok":"unknown"); cur.alts=r.alts||[]; cur.failed=!!r.failed; if(r.lines) cur.lines=r.lines;
   if(c){ cur.name=c.name; cur.code=c.code||r.code||""; cur.tour=c.tour||UNK; cur.places=c.places||1; }
   else { if(r.guess!==undefined) cur.name=r.guess; cur.code=r.code||cur.code||""; cur.tour=UNK; }
 }
@@ -868,9 +887,17 @@ function renderPlace(){
     w.push(["bad", `${esc(`Déjà posée aujourd'hui à ${hm(o.at)} : ${o.tour} ${orderLabel(o)}.`)} <button class="link" data-see="${esc(o.id)}">Voir où elle est</button>`]); }
   $("plWarns").innerHTML=w.map(([k,m])=>`<div class="warn ${k}">${ico("i-alert")}<div>${m}</div></div>`).join("");
   $("plWarns").querySelectorAll("[data-see]").forEach(b=>b.onclick=()=>{ const o=S.orders.find(x=>x.id===b.dataset.see); if(o) openDetail(o,null); });
+  const ln=$("plLines"); ln.innerHTML="";
+  const lines = known ? [] : (cur.lines||[]).filter(l=>norm(l)!==norm(cur.name) && !/^\d+\s*[A-Za-zÀ-ÿ]/.test(l)   // sans les lignes de produits (« 2 Appel koek »)
+    && !cur.alts.some(c=>nameScore(c.name,l)>=1)).slice(0,8);                                                // ni un client déjà proposé plus bas
+  if(lines.length){ ln.innerHTML=`<span>Lu sur le bon :</span>`;
+    lines.forEach(l=>{ const b=document.createElement("button"); b.className="chip"; b.textContent=l;
+      b.onpointerdown=e=>e.preventDefault();          // le champ du nom reste ouvert : le toucher n'est pas perdu
+      b.onclick=()=>{ $("plNameIn").value=l; $("plNameIn").blur(); applyName(l); }; ln.appendChild(b); }); }
   const al=$("plAlts"); al.innerHTML="";
   if(cur.alts.length){ al.innerHTML=`<span>C'est plutôt :</span>`;
     cur.alts.forEach(c=>{ const b=document.createElement("button"); b.className="chip"; b.innerHTML=`<i style="background:${esc(tourOf(c.tour).color)}"></i>${esc(c.name)}`;
+      b.onpointerdown=e=>e.preventDefault();
       b.onclick=()=>{ setClient(c,{conf:"ok"}); renderPlace(); }; al.appendChild(b); }); }
   $("plMap").innerHTML=mapSvg({tour:t.name, cells:cur.pred});
   $("plOk").disabled=!(known || (cur.name||"").trim()) || !cur.pred.length;
@@ -878,7 +905,12 @@ function renderPlace(){
 function openPlace(){ renderPlace(); if($("place").hidden) openSheet("place"); sync(); }
 document.querySelectorAll("#plSize button").forEach(b=>b.onclick=()=>{ if(!cur) return; cur.places=+b.dataset.p; renderPlace(); });
 $("plNameIn").oninput=()=>{ cur.name=$("plNameIn").value; $("plOk").disabled=!cur.name.trim() || !(cur.pred||[]).length; };
-$("plNameIn").onblur=()=>{ if(cur){ cur.name=titleCase($("plNameIn").value); renderPlace(); } };
+// Nom tapé ou touché : si c'est un client de la liste, on le reconnaît (avec son tour) ; sinon on propose les clients proches
+function applyName(v){ if(!cur || cur.client) return; cur.name=titleCase(v);
+  const m=cur.name ? matchName(cur.name) : {exact:null, near:[]};
+  if(m.exact){ setClient(m.exact,{conf:"ok"}); toast("Client reconnu : "+m.exact.name); } else cur.alts=m.near;
+  renderPlace(); }
+$("plNameIn").onblur=()=>applyName($("plNameIn").value);
 $("plChange").onclick=()=>openPick(cur && cur.client ? "" : (cur&&cur.name)||"");
 $("plTourBtn").onclick=()=>openTourPick("Changer de tour", "Seulement pour cette commande. Pour changer le tour du client pour toujours : Admin.", cur.tour, n=>{ cur.tour=n; renderPlace(); });
 $("plClose").onclick=()=>history.back();
