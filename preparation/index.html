@@ -633,43 +633,54 @@ function zoneFaces(t){
   const v=S.aisles.filter(a=>a.kind==="aisle" && a.gh>a.gw && a.gy<t.gy+t.gh && a.gy+a.gh>t.gy);
   return {l:v.some(a=>t.gx-1>=a.gx && t.gx-1<a.gx+a.gw), r:v.some(a=>t.gx+t.gw>=a.gx && t.gx+t.gw<a.gx+a.gw)};
 }
-function zoneRank(t,x,f){ f=f||zoneFaces(t);
-  if(f.l&&f.r) return x===t.gx?1: x===t.gx+t.gw-1?2: 3+x-t.gx;
-  if(f.r) return t.gx+t.gw-x;
-  return x-t.gx+1; }
+// Colonnes où l'on peut poser : une ligne droite par face (couloir à gauche / à droite). Jamais « au milieu ».
+function faceCols(t,f){ f=f||zoneFaces(t);
+  if(f.l&&f.r) return t.gw>1 ? [t.gx, t.gx+t.gw-1] : [t.gx];
+  if(f.r) return [t.gx+t.gw-1];
+  if(f.l) return [t.gx];
+  return Array.from({length:t.gw},(_,i)=>t.gx+i); }
+// Case posable ? (pas dans un couloir, pas dans la colonne du milieu d'une zone)
+function usable(x,y){ if(inAisle(x,y)) return false; const z=zoneAt([x,y]); return !z || faceCols(z).includes(x); }
 function zoneCells(t){
   const ak=JSON.stringify(S.aisles.map(a=>[a.gx,a.gy,a.gw,a.gh,a.kind])); if(ak!==zkey){ zcache={}; zkey=ak; }
   const k=[t.gx,t.gy,t.gw,t.gh].join(",");
   if(zcache[k]) return zcache[k];
-  const list=[], fc=zoneFaces(t);
-  for(let y=t.gy;y<t.gy+t.gh;y++) for(let x=t.gx;x<t.gx+t.gw;x++){ if(x<0||y<0||x>=FLOOR.w||y>=FLOOR.h||inAisle(x,y)) continue; list.push([x,y,zoneRank(t,x,fc)]); }
-  list.sort((a,b)=>(a[2]-b[2])||(a[1]-b[1])||(a[0]-b[0]));   // une colonne après l'autre, du fond (haut) vers le passage
+  const list=[], cols=faceCols(t);
+  for(let y=t.gy;y<t.gy+t.gh;y++) for(const x of cols){ if(x<0||y<0||x>=FLOOR.w||y>=FLOOR.h||inAisle(x,y)) continue; list.push([x,y,cols.indexOf(x)+1]); }
+  list.sort((a,b)=>(a[2]-b[2])||(a[1]-b[1])||(a[0]-b[0]));   // une ligne après l'autre, du fond (haut) vers le passage
   const idx={}; list.forEach((c,i)=>{ idx[c[0]+","+c[1]]=i+1; });
   return zcache[k]={list, idx};
 }
-// Même règle que le serveur : d'abord la zone du tour ; zone pleine → la place libre la plus proche
-// (jamais dans un couloir, la zone « Autres » en dernier)
+// Rectangle dessiné pour une case : avec deux faces, chaque ligne occupe sa moitié de la zone ; avec une seule face, toute la largeur
+function barRect(c){ const z=zoneAt(c); if(!z) return {x:c[0],y:c[1],w:1,h:1};
+  const f=zoneFaces(z);
+  if(f.l&&f.r&&z.gw>1){ const hw=z.gw/2; return c[0]===z.gx ? {x:z.gx,y:c[1],w:hw,h:1} : {x:z.gx+hw,y:c[1],w:hw,h:1}; }
+  return {x:z.gx,y:c[1],w:z.gw,h:1}; }
+// Même règle que le serveur : le client reste sur UNE ligne droite face à un couloir ; s'il demande trop, la ligne
+// s'allonge en LONGUEUR (la zone voisine se décale), jamais en largeur ; jamais dans un couloir ni au milieu d'une zone
 function allocCells(tourName, places, excludeId){
   const z=S.tours.find(t=>t.name===tourName); if(!z) return [];
   const others=activeTours().filter(t=>t.name!==z.name);
   const occ=new Set(); S.orders.forEach(o=>{ if(o.id!==excludeId) (o.cells||[]).forEach(c=>occ.add(c[0]+","+c[1])); });
-  const res=[], n=Math.max(1,Math.min(places||1,8)), fz=zoneFaces(z);
-  // 1) la zone du tour : le client reste sur UNE ligne droite (colonne) face au couloir. S'il ne reste qu'une place
-  //    dans la colonne mais qu'il en faut deux, on passe à la colonne suivante (ou à l'autre côté).
-  const free=zoneCells(z).list.filter(c=>!occ.has(c[0]+","+c[1]));
-  const byRank={}; free.forEach(c=>{ (byRank[c[2]]=byRank[c[2]]||[]).push(c); });
-  const rk=Object.keys(byRank).map(Number).sort((a,b)=>a-b).find(r=>byRank[r].length>=n);
-  (rk!==undefined ? byRank[rk].slice(0,n) : free.slice(0,n)).forEach(c=>{ res.push([c[0],c[1]]); occ.add(c[0]+","+c[1]); });
-  for(let i=res.length;i<n;i++){
+  const res=[], n=Math.max(1,Math.min(places||1,8)), cols=faceCols(z), take=(x,y)=>{ res.push([x,y]); occ.add(x+","+y); };
+  const free=x=>zoneCells(z).list.filter(c=>c[0]===x && !occ.has(c[0]+","+c[1]));
+  const ok=cols.find(x=>free(x).length>=n);
+  if(ok!==undefined) free(ok).slice(0,n).forEach(c=>take(c[0],c[1]));
+  else {   // aucune ligne assez longue : on prend la ligne la plus libre et on l'allonge vers le bas, puis vers le haut
+    const x=[...cols].sort((a,b)=>free(b).length-free(a).length||cols.indexOf(a)-cols.indexOf(b))[0];
+    free(x).forEach(c=>{ if(res.length<n) take(c[0],c[1]); });
+    for(let y=z.gy+z.gh;y<FLOOR.h && res.length<n && !inAisle(x,y);y++) if(!occ.has(x+","+y)) take(x,y);
+    for(let y=z.gy-1;y>=0 && res.length<n && !inAisle(x,y);y--) if(!occ.has(x+","+y)) take(x,y);
+  }
+  for(let i=res.length;i<n;i++){   // dernier recours : la place libre la plus proche
     let best=null, bk=null;
     for(let gx=0;gx<FLOOR.w;gx++) for(let gy=0;gy<FLOOR.h;gy++){
-      if(occ.has(gx+","+gy) || inAisle(gx,gy)) continue;
+      if(occ.has(gx+","+gy) || !usable(gx,gy)) continue;
       const inside=inRect(z,[gx,gy]), other=inside?null:others.find(t=>inRect(t,[gx,gy]));
-      const same=gx>=z.gx && gx<z.gx+z.gw;   // zone pleine : la ligne s'allonge dans les mêmes colonnes (la zone voisine se décale d'autant)
-      const key=[inside?0:(other && other.name===UNK?2:1), (inside||same)?0:1, (same&&!inside)?zoneRank(z,gx,fz):0, inside?0:rectDist(z,gx,gy), (!inside && other)?1:0, gy, -aisleDist(gx,gy), gx];
+      const key=[inside?0:(other && other.name===UNK?2:1), inside?0:rectDist(z,gx,gy), (!inside && other)?1:0, gy, -aisleDist(gx,gy), gx];
       if(!bk || cmpKey(key,bk)<0){ bk=key; best=[gx,gy]; }
     }
-    if(!best) break; occ.add(best[0]+","+best[1]); res.push(best);
+    if(!best) break; take(best[0],best[1]);
   }
   return res;
 }
@@ -780,7 +791,8 @@ function mapSvg(o){
   // commandes déjà posées
   for(const od of S.orders){ if(od.id===o.skip) continue; const t=tourOf(od.tour), dim=target && t.name!==target.name;
     for(const c of od.cells||[]){ const ext=!inRect(t,c);
-      s+=`<rect x="${c[0]+.05}" y="${c[1]+.05}" width=".9" height=".9" rx=".1" fill="${t.color}" fill-opacity="${dim?.22:.55}"${ext?` stroke="${t.color}" stroke-width=".08" stroke-dasharray=".16 .1"`:""} pointer-events="none"/>`; } }
+      const br=barRect(c);
+      s+=`<rect x="${br.x+.05}" y="${br.y+.05}" width="${br.w-.1}" height=".9" rx=".1" fill="${t.color}" fill-opacity="${dim?.22:.55}"${ext?` stroke="${t.color}" stroke-width=".08" stroke-dasharray=".16 .1"`:""} pointer-events="none"/>`; } }
   // noms des zones
   for(const t of act){
     if(target && t.name===target.name && tc.length) continue;
@@ -791,12 +803,12 @@ function mapSvg(o){
   }
   // le X : là où poser la commande
   if(target){
-    tc.forEach((c,i)=>{ const x=c[0]+.5, y=c[1]+.5, d=`M${x-.34} ${y-.34}L${x+.34} ${y+.34}M${x+.34} ${y-.34}L${x-.34} ${y+.34}`;
+    tc.forEach((c,i)=>{ const br=barRect(c), x=br.x+br.w/2, y=c[1]+.5, d=`M${x-.34} ${y-.34}L${x+.34} ${y+.34}M${x+.34} ${y-.34}L${x-.34} ${y+.34}`;
       if(i===0) s+=`<circle class="pulse" cx="${x}" cy="${y}" r="1.2" fill="none" stroke="var(--ink)" stroke-width=".1"/>`;
-      s+=`<rect x="${c[0]+.04}" y="${c[1]+.04}" width=".92" height=".92" rx=".16" fill="${target.color}" stroke="var(--ink)" stroke-width=".08"/>`;
+      s+=`<rect x="${br.x+.04}" y="${br.y+.04}" width="${br.w-.08}" height=".92" rx=".16" fill="${target.color}" stroke="var(--ink)" stroke-width=".08"/>`;
       s+=`<path d="${d}" stroke="var(--surface)" stroke-width=".46" stroke-linecap="round"/><path d="${d}" stroke="var(--ink)" stroke-width=".24" stroke-linecap="round"/>`; });
     if(tc.length){ const c0=tc[0], lab=placeInfo(target.name,tc).text, fs=.8, tw=Math.max(1.7, lab.length*fs*.6+.9), th=1.2;
-      let tx=c0[0]+.5-tw/2, ty=c0[1]-th-.35; if(ty<-.6) ty=c0[1]+1.35; tx=Math.max(-.6,Math.min(W+.6-tw,tx));
+      let tx=barRect(c0).x+barRect(c0).w/2-tw/2, ty=c0[1]-th-.35; if(ty<-.6) ty=c0[1]+1.35; tx=Math.max(-.6,Math.min(W+.6-tw,tx));
       s+=`<g pointer-events="none"><rect x="${tx}" y="${ty}" width="${tw}" height="${th}" rx=".32" fill="var(--ink)"/><text x="${tx+tw/2}" y="${ty+th/2+fs*.36}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="var(--surface)" style="${FONT};font-stretch:80%">${esc(lab)}</text></g>`; }
   }
   s+=`</svg>`;
@@ -1623,7 +1635,7 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-06-k";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+const BUILD="2026-12-06-l";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
 async function checkBuild(){ try{ if(cur) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
