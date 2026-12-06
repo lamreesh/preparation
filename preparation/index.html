@@ -136,6 +136,9 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
 .cl .cd{font-size:.86rem;color:var(--ink-2)}
 .cl .inp{margin-top:4px}
 .cl textarea.nmin{height:auto;min-height:54px;padding:14px;line-height:1.25;resize:none;overflow:hidden;font-family:inherit;font-weight:700;display:block}
+.sug{margin-top:6px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.sug button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:13px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:1.05rem;font-weight:800;color:var(--ink);cursor:pointer}
+.sug button:last-child{border-bottom:0}.sug button small{font-weight:700;color:var(--ink-2);font-size:.8rem;white-space:nowrap}
 .cl.unk{flex-wrap:wrap}.cl.unk .tx{flex:1 1 150px;min-width:0}.cl.unk #plChange{flex:1 1 100%;height:48px}
 .box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--shadow);margin-top:12px}
 .warn{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--accent-soft);font-weight:600;display:flex;gap:10px;align-items:flex-start}
@@ -446,6 +449,7 @@ ol.how .btn{margin-top:6px}
         </div>
         <button class="btn" id="plChange">Changer</button>
       </div>
+      <div class="sug o1" id="plSug" role="listbox" hidden></div>
       <button class="seebon o2" id="plSee" hidden><svg class="i"><use href="#i-img"/></svg>Voir le bon scanné en grand</button>
       <div id="plWarns" class="o2"></div>
       <div class="alts o3" id="plLines"></div>
@@ -911,15 +915,26 @@ function renderPlace(){
 }
 function openPlace(){ renderPlace(); if($("place").hidden) openSheet("place"); sync(); }
 document.querySelectorAll("#plSize button").forEach(b=>b.onclick=()=>{ if(!cur) return; cur.places=+b.dataset.p; renderPlace(); });
+function showSug(){
+  const el=$("plSug"), q=$("plNameIn").value.trim();
+  if(!cur || cur.client || q.length<1 || document.activeElement!==$("plNameIn")){ el.hidden=true; return; }
+  const l=S.clients.filter(c=>matchQ(c.name,c.code,q)).slice(0,6);
+  el.innerHTML=""; l.forEach(c=>{ const b=document.createElement("button"); b.type="button"; b.setAttribute("role","option");
+    b.innerHTML="<span></span><small></small>"; b.firstChild.textContent=c.name; b.lastChild.textContent=c.tour||"";
+    b.onpointerdown=e=>e.preventDefault(); b.onclick=()=>{ el.hidden=true; $("plNameIn").blur(); applyName(c.name); };
+    el.appendChild(b); });
+  el.hidden=!l.length;
+}
 function fitName(){ const e=$("plNameIn"); e.style.height="auto"; e.style.height=e.scrollHeight+2+"px"; }
 $("plNameIn").onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); e.target.blur(); } };
-$("plNameIn").oninput=()=>{ fitName(); cur.name=$("plNameIn").value; $("plOk").disabled=!cur.name.trim() || !(cur.pred||[]).length; };
+$("plNameIn").onfocus=showSug;
+$("plNameIn").oninput=()=>{ fitName(); showSug(); cur.name=$("plNameIn").value; $("plOk").disabled=!cur.name.trim() || !(cur.pred||[]).length; };
 // Nom tapé ou touché : si c'est un client de la liste, on le reconnaît (avec son tour) ; sinon on propose les clients proches
 function applyName(v){ if(!cur || cur.client) return; cur.name=titleCase(v);
   const m=cur.name ? matchName(cur.name) : {exact:null, near:[]};
   if(m.exact){ setClient(m.exact,{conf:"ok"}); toast("Client reconnu : "+m.exact.name); } else cur.alts=m.near;
   renderPlace(); }
-$("plNameIn").onblur=()=>applyName($("plNameIn").value);
+$("plNameIn").onblur=()=>{ $("plSug").hidden=true; applyName($("plNameIn").value); };
 $("plChange").onclick=()=>openPick(cur && cur.client ? "" : (cur&&cur.name)||"");
 $("plTourBtn").onclick=()=>openTourPick("Changer de tour", "Seulement pour cette commande. Pour changer le tour du client pour toujours : Admin.", cur.tour, n=>{ cur.tour=n; renderPlace(); });
 $("plClose").onclick=()=>history.back();
