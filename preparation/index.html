@@ -726,12 +726,16 @@ function mapSvg(o){
     s+=`<rect${o.click?` data-a="${i}" style="cursor:pointer"`:""} x="${a.gx}" y="${a.gy}" width="${a.gw}" height="${a.gh}" rx="${mach?.3:0}" fill="${mach?"var(--machine)":`url(#${pid})`}" stroke="${sel?"var(--ink)":mach?"var(--machine)":"var(--line)"}" stroke-width="${sel?.16:mach?.1:.06}"${sel?' stroke-dasharray=".5 .3"':""}/>`;
     if(mach){   // dessin d'un tapis roulant : rails verts, bande sombre, rouleaux, tambours aux deux bouts
       const m=.2, tx0=a.gx+m, ty0=a.gy+m, tw=a.gw-2*m, th=a.gh-2*m;
-      s+=`<rect x="${tx0}" y="${ty0}" width="${tw}" height="${th}" rx="${Math.min(tw,th)/2}" fill="#35424D" pointer-events="none"/>`;
+      // tapis en angle : un bout qui touche un autre morceau de tapis n'a ni tambour ni bout arrondi
+      const capPt=e=> vert ? [cx, e?a.gy+a.gh-m-(Math.min(tw,th)/2-.12)-.12:a.gy+m+(Math.min(tw,th)/2-.12)+.12] : [e?a.gx+a.gw-m-(Math.min(tw,th)/2-.12)-.12:a.gx+m+(Math.min(tw,th)/2-.12)+.12, cy];
+      const joined=e=>{ const [px,py]=capPt(e); return S.aisles.some(o=>o!==a && o.kind==="machine" && Math.max(o.gx-px, px-(o.gx+o.gw), 0)+Math.max(o.gy-py, py-(o.gy+o.gh), 0) <= .6); };
+      const j0=joined(0), j1=joined(1);
+      s+=`<rect x="${tx0}" y="${ty0}" width="${tw}" height="${th}" rx="${(j0||j1)?.12:Math.min(tw,th)/2}" fill="#35424D" pointer-events="none"/>`;
       for(let k=1;k<len*2;k++){ const p=(vert?a.gy:a.gx)+k/2; if(p<(vert?ty0:tx0)+Math.min(tw,th)/2 || p>(vert?ty0+th:tx0+tw)-Math.min(tw,th)/2) continue;
         s+= vert ? `<line x1="${tx0+.12}" y1="${p}" x2="${tx0+tw-.12}" y2="${p}" stroke="#fff" stroke-opacity=".28" stroke-width=".07" pointer-events="none"/>`
                  : `<line x1="${p}" y1="${ty0+.12}" x2="${p}" y2="${ty0+th-.12}" stroke="#fff" stroke-opacity=".28" stroke-width=".07" pointer-events="none"/>`; }
       const r=Math.min(tw,th)/2-.12;
-      [0,1].forEach(e=>{ const ex= vert ? cx : (e?a.gx+a.gw-m-r-.12:a.gx+m+r+.12), ey= vert ? (e?a.gy+a.gh-m-r-.12:a.gy+m+r+.12) : cy;
+      [0,1].forEach(e=>{ if(e?j1:j0) return; const ex= vert ? cx : (e?a.gx+a.gw-m-r-.12:a.gx+m+r+.12), ey= vert ? (e?a.gy+a.gh-m-r-.12:a.gy+m+r+.12) : cy;
         s+=`<circle cx="${ex}" cy="${ey}" r="${r}" fill="#5A6A77" stroke="#fff" stroke-opacity=".6" stroke-width=".06" pointer-events="none"/><circle cx="${ex}" cy="${ey}" r="${r*.35}" fill="#fff" fill-opacity=".7" pointer-events="none"/>`; });
     }
     const ls=mach?.03:.08, fs=Math.max(.3, Math.min(mach?.62:.72, thick*.38, ((len-.9)/label.length-ls)/.64)), tl=label.length*(fs*.64+ls);
@@ -1601,7 +1605,7 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-06-h";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+const BUILD="2026-12-06-i";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
 async function checkBuild(){ try{ if(cur) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
