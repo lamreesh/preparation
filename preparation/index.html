@@ -1,0 +1,1520 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Préparation">
+<title>Préparation commandes</title>
+<style>
+@font-face{font-family:"Archivo";src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{
+  --bar:#FFFFFF; --bar-ink:#0D2238; --bar-soft:#5A6B7D; --bar-line:#DCE3EA;
+  --bg:#F3F6F9; --surface:#FFFFFF; --surface-2:#F5F8FB; --ink:#14283C; --ink-2:#5A6B7D; --line:#DCE3EA;
+  --accent:#F2A900; --accent-ink:#241A00; --accent-soft:#FFF4D6;
+  --ok:#14804A; --ok-soft:#E3F4EA; --bad:#C0362C; --bad-soft:#FCEAE8;
+  --floor:#FAFBFC; --floor-line:#E7ECF1; --hero:#FFFFFF;
+  --machine:#1E9E6A;
+  --font:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:16px; --shadow:0 1px 2px rgba(20,40,60,.05),0 4px 14px rgba(20,40,60,.06);
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16.5px;line-height:1.45;-webkit-tap-highlight-color:transparent;min-height:100vh}
+body.noscroll{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.h{font-stretch:72%;font-weight:800;letter-spacing:-.005em;line-height:1.02}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+
+/* barre du haut */
+.appbar{position:sticky;top:0;z-index:8;background:var(--bar);color:var(--bar-ink);border-bottom:1px solid var(--bar-line);display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 8px 14px;min-height:58px}
+.av{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;flex:none;text-transform:uppercase}
+.who{flex:1;min-width:0}
+.who .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.who .st{font-size:.78rem;color:var(--bar-soft);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#3DC67E;flex:none}
+.dot.off{background:#FF6B5E}
+.tag{font-size:.68rem;font-weight:800;border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--ink-2)}
+.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;color:inherit}
+.ib:active{background:var(--surface-2)}
+
+/* en-tête bleu des onglets */
+.hero{background:var(--hero);color:var(--bar-ink);padding:2px 0 22px;border-bottom:1px solid var(--line)}
+.hero h1{font-size:2.1rem;margin:8px 0 4px}
+.hero p{margin:0 0 16px;color:var(--bar-soft)}
+
+/* boutons */
+.bigbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:80px;border-radius:18px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:1.3rem;cursor:pointer;box-shadow:0 6px 16px rgba(242,169,0,.25)}
+.bigbtn svg.i{width:32px;height:32px}
+.bigbtn:active{transform:scale(.985)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.btn2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer}
+.btn2:active{background:var(--surface-2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 18px;border-radius:14px;font-weight:700;background:var(--surface);border:1.5px solid var(--line);text-align:center}
+.btn:active{background:var(--surface-2)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.bad{color:var(--bad)}
+.btn.full{width:100%}
+.btn.sm{min-height:40px;padding:0 12px;font-size:.88rem;border-radius:11px}
+.btn:disabled{opacity:.5;cursor:default}
+.link{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+/* listes */
+main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+.sec-t{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 2px 10px;font-weight:800;font-size:1.05rem}
+.sec-t small{color:var(--ink-2);font-weight:600;font-size:.85rem}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.it{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:11px 14px;min-height:66px}
+.it + .it{border-top:1px solid var(--line)}
+.it:active{background:var(--surface-2)}
+.bar{width:6px;align-self:stretch;border-radius:4px;flex:none;min-height:40px}
+.tx{flex:1;min-width:0}
+.it .n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.it .s{font-size:.84rem;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.pill{flex:none;font-size:.82rem;font-weight:800;padding:6px 10px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.empty{padding:24px 16px;text-align:center;color:var(--ink-2)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 16px 2px;scrollbar-width:none;max-width:640px;margin:0 auto}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 15px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-weight:700;font-size:.92rem;white-space:nowrap}
+.chip i{width:11px;height:11px;border-radius:50%;flex:none}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{display:flex;align-items:center;gap:10px;background:var(--surface);color:var(--ink);border-radius:16px;padding:0 8px 0 16px;min-height:62px;border:1.5px solid var(--line);box-shadow:0 2px 8px rgba(20,40,60,.05)}
+.search.flat{box-shadow:var(--shadow);border:1px solid var(--line);min-height:54px}
+.search input{flex:1;border:0;background:none;outline:none;font-size:1.18rem;font-weight:600;min-width:0;height:60px}
+.search.flat input{height:52px;font-size:1.05rem}
+.search .ib{color:var(--ink-2)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tcard{display:flex;flex-direction:column;gap:7px;text-align:start;padding:12px 14px 13px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);position:relative;overflow:hidden}
+.tcard::before{content:"";position:absolute;inset:0 auto 0 0;width:7px;background:var(--c)}
+.tcard b{font-size:1.06rem;line-height:1.15}
+.tcard span{font-size:.84rem;color:var(--ink-2)}
+.prog{height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line)}
+.prog i{display:block;height:100%;background:var(--ok)}
+.sum{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow);margin-top:14px}
+.sum .big{font-size:2rem}
+.sum .tx .prog{margin-top:6px}
+
+/* onglets du bas */
+.notabs .tabs{display:none}
+.notabs main{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;justify-content:center;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs button{flex:1;max-width:220px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 9px;font-size:.8rem;font-weight:700;color:var(--ink-2);position:relative}
+.tabs button.on{color:var(--ink)}
+.tabs button.on::before{content:"";position:absolute;top:0;left:26%;right:26%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
+.bdg{position:absolute;top:5px;left:calc(50% + 7px);min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font-size:.7rem;font-weight:800;display:grid;place-items:center}
+
+/* écrans par-dessus */
+.sheet{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sh-top{padding:calc(10px + env(safe-area-inset-top,0px)) 16px 24px;position:relative}
+.sh-top .in{max-width:1000px;margin:0 auto;position:relative}
+.sh-top .x{position:absolute;top:-2px;right:-8px;background:rgba(0,0,0,.14)}
+.kick{font-size:.82rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.85;margin-top:8px}
+.big-tour{font-size:clamp(2.7rem,13vw,4.6rem);text-transform:uppercase;margin:6px 48px 8px 0;word-break:break-word}
+.big-slot{font-size:1.2rem;font-weight:700}
+.big-slot b{font-size:2.6rem;font-stretch:72%;font-weight:800;margin-left:8px;vertical-align:-5px}
+.big-slot b.long{font-size:1.9rem;vertical-align:-3px}
+.sh-head{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 8px;background:var(--bar);color:var(--bar-ink);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.sh-head h2{font-size:1.15rem;margin:0;flex:1}
+.sh-body{max-width:640px;margin:0 auto;padding:16px 16px calc(28px + env(safe-area-inset-bottom,0px))}
+.cl{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--shadow)}
+.seebon{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;padding:12px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);font-weight:800;font-size:1rem;color:var(--ink);cursor:pointer}
+.cl img{width:84px;height:84px;border-radius:10px;object-fit:cover;flex:none;background:var(--surface-2);cursor:zoom-in}
+.lbl{font-size:.74rem;font-weight:800;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em}
+.cl .nm{font-size:1.3rem;font-weight:800;line-height:1.15;word-break:break-word}
+.cl .cd{font-size:.86rem;color:var(--ink-2)}
+.cl .inp{margin-top:4px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--shadow);margin-top:12px}
+.warn{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--accent-soft);font-weight:600;display:flex;gap:10px;align-items:flex-start}
+.warn.bad{background:var(--bad-soft)}
+.warn svg.i{margin-top:1px}
+.alts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.alts:empty{display:none}
+.alts span{font-weight:700;color:var(--ink-2);font-size:.9rem}
+.map{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px;box-shadow:var(--shadow)}
+.map svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.map .leg{font-size:.8rem;color:var(--ink-2);margin:8px 4px 2px}
+.pulse{animation:pl 1.5s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pl{from{opacity:.9;transform:scale(.5)}to{opacity:0;transform:scale(1.7)}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none;opacity:.5}}
+.acts{display:grid;gap:10px;margin-top:16px}
+.acts .btn{min-height:58px;font-size:1.05rem}
+.acts .btn.pri{min-height:72px;font-size:1.3rem}
+.photo{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--shadow)}
+.photo img{width:100%;border-radius:10px;display:block;background:var(--surface-2);min-height:140px;cursor:zoom-in}
+.meta{margin-top:6px;font-size:.88rem;color:var(--ink-2)}
+/* téléphone : une seule colonne, dans l'ordre utile ; tablette : infos à gauche, plan à droite */
+.sh-body.wide{display:flex;flex-direction:column}
+.sh-body.wide > .col{display:contents}
+.o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}
+.foot{position:sticky;bottom:0;z-index:3;padding:14px 16px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(to bottom,rgba(0,0,0,0),var(--bg) 30%)}
+.foot .btn{display:flex;width:100%;max-width:640px;margin:0 auto;min-height:70px;font-size:1.3rem;box-shadow:0 8px 22px rgba(242,169,0,.3)}
+@media (min-width:860px){
+  .sh-body.wide{max-width:1000px;display:grid;grid-template-columns:1fr 1.1fr;gap:20px;align-items:start}
+  .sh-body.wide > .col{display:block}
+  .sh-body.wide .map{margin-top:0}
+  .foot .btn{max-width:968px}
+}
+
+/* attente lecture */
+.wait{position:fixed;inset:0;z-index:40;background:rgba(243,246,249,.97);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+.wait img{max-width:min(70vw,320px);max-height:40vh;border-radius:14px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.wait .btn{background:var(--surface)}
+.spin{width:48px;height:48px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* confirmation plein écran */
+.flash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:24px;animation:fi .18s ease-out}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+.flash .ck{width:96px;height:96px;border-radius:50%;border:5px solid currentColor;display:grid;place-items:center;margin-bottom:14px}
+.flash .ck svg.i{width:54px;height:54px;stroke-width:2.6}
+.flash .t1{font-size:clamp(2.6rem,12vw,4.4rem);text-transform:uppercase}
+.flash .t2{font-size:1.6rem;font-weight:800}
+.flash .t3{font-size:1.05rem;opacity:.85;margin-top:6px}
+
+.toast{position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:80;max-width:560px;margin:0 auto;background:var(--ink);color:var(--bg);padding:14px 16px;border-radius:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25);transform:translateY(16px);opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}
+.toast.show{transform:none;opacity:1}
+
+/* connexion */
+.login{min-height:100vh;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;justify-content:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom,0px))}
+.login .lbox{max-width:420px;width:100%;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:26px 22px 22px;box-shadow:var(--shadow)}
+.login h1{font-size:2.3rem;margin:16px 0 6px}
+.login p{color:var(--bar-soft);margin:0 0 18px}
+.fld{display:block;margin-top:14px}
+.fld > span{display:block;font-size:.86rem;font-weight:700;margin-bottom:6px}
+.inp{width:100%;height:54px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);padding:0 14px;font-size:1.05rem}
+textarea.inp{height:auto;min-height:120px;padding:12px 14px;line-height:1.4}
+select.inp{padding:0 10px}
+.login .inp{border-color:var(--line);background:var(--surface-2)}
+.login .btn{margin-top:20px;min-height:58px;font-size:1.1rem}
+.err{color:var(--bad);font-weight:700;min-height:1.4em;margin-top:12px}
+
+/* admin */
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-top:16px}
+.seg button{flex:1;min-height:46px;border-radius:10px;font-weight:700;color:var(--ink-2);position:relative}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.seg .bdg{top:-7px;left:auto;right:-3px}
+.seg.in{margin-top:6px}
+.form{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);display:grid;gap:10px;margin-top:12px}
+.form h3{margin:0;font-size:1rem}
+.form .fld{margin-top:0}
+.arow{display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:62px}
+.arow + .arow{border-top:1px solid var(--line)}
+.arow .tx{cursor:pointer}
+.arow .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arow .s{font-size:.82rem;color:var(--ink-2)}
+.arow select{height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface-2);max-width:44%;padding:0 6px;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.tile{min-height:80px;border-radius:14px;font-weight:800;font-size:1.15rem;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center}
+.tile.cur{outline:4px solid var(--ink);outline-offset:2px}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.step .lbl{margin-bottom:4px}
+.step .ctl{display:flex;align-items:center;gap:6px}
+.step button{width:46px;height:46px;border-radius:12px;background:var(--surface-2);border:1.5px solid var(--line);font-size:1.35rem;font-weight:800}
+.step output{flex:1;text-align:center;font-weight:800;font-size:1.05rem}
+.step small{display:block;text-align:center;color:var(--ink-2);font-size:.75rem}
+input[type=color]{width:60px;height:50px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding:3px;flex:none}
+details.form summary{font-weight:700;cursor:pointer}
+.note{font-size:.86rem;color:var(--ink-2)}
+
+/* visionneuse */
+.trow{padding:10px 12px}
+.trow + .trow{border-top:1px solid var(--line)}
+.trow .top{display:flex;align-items:center;gap:10px}
+.trow .top .tx{min-width:0}
+.trow .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow .s{font-size:.82rem;color:var(--ink-2)}
+.trow .bot{display:flex;align-items:center;gap:8px;margin-top:8px;padding-left:16px}
+.trow .bot .seg{flex:1;margin:0;padding:3px}
+.trow .bot .seg button{min-height:38px;font-size:.84rem}
+.updn{display:flex;gap:4px}
+.updn button{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);display:grid;place-items:center;font-size:1.1rem;font-weight:800;color:var(--ink-2)}
+.updn button:disabled{opacity:.35}
+.arow .seg{margin:0;padding:3px;flex:none}
+.arow .seg button{min-height:36px;font-size:.82rem;padding:0 10px}
+.qbar{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--accent-soft);border:1px solid var(--line)}
+.qbar .tx{font-size:.9rem;line-height:1.35}
+.qbar .btn{flex:none}
+ol.how{margin:0;padding-left:22px;display:grid;gap:12px}
+ol.how li{line-height:1.45}
+ol.how .btn{margin-top:6px}
+.okline{display:flex;gap:10px;align-items:flex-start;font-weight:600}
+.okline svg.i{color:var(--ok);margin-top:1px}
+.seg button{font-size:.92rem}
+.photo .note{margin:6px 2px 0}
+.photo .btn{margin-top:10px}
+.lb{position:fixed;inset:0;z-index:70;background:#000;display:flex;align-items:center;justify-content:center;overflow:auto}
+.lb img{max-width:100%;max-height:100%;object-fit:contain}
+.lb .ib{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:10px;color:#fff;background:rgba(255,255,255,.14)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="9.5" r="1.8"/><path d="M21 16l-5-5-8 8"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2.5 6.5h11.5v9.5H2.5z"/><path d="M14 9.5h4l3 3.5v3h-7"/><circle cx="6.5" cy="17.5" r="1.9"/><circle cx="17" cy="17.5" r="1.9"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="9.5" cy="17" r="2.3"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></symbol>
+  <symbol id="i-ref" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M5 8h14l-3.5-3.5M19 16H5l3.5 3.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.8l9 15.7H3z"/><path d="M12 10v4.2M12 17.2v.3"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="4.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="10.5" width="7.5" height="10.5" rx="1.5"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.2 4.7 4.7 0 0 0 7 18.5z"/><path d="M12 15.5v-6M9.5 12l2.5-2.5 2.5 2.5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h4l2 2.5h7A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 64 64"><rect x="0" y="0" width="64" height="64" rx="16" fill="#F2A900" stroke="none"/><path d="M14 24h28v26H14z M14 32.5h28 M14 41h28" fill="none" stroke="#0D2238" stroke-width="3.4" stroke-linejoin="round"/><circle cx="46" cy="18" r="10" fill="#fff" stroke="none"/><path d="M42 14l8 8M50 14l-8 8" stroke="#0D2238" stroke-width="3.2" stroke-linecap="round"/></symbol>
+</svg>
+
+<!-- ===== Connexion ===== -->
+<div id="login" class="login" hidden>
+  <div class="lbox">
+    <svg width="64" height="64"><use href="#i-logo"/></svg>
+    <h1 class="h">Préparation des commandes</h1>
+    <p>Connecte-toi avec le même compte que l'appli « Preuve de livraison ».</p>
+    <label class="fld"><span>Nom</span><input class="inp" id="lu" autocomplete="username" autocapitalize="off"></label>
+    <label class="fld"><span>Mot de passe</span><input class="inp" id="lp" type="password" autocomplete="current-password"></label>
+    <button class="btn pri full" id="btnLogin">Se connecter</button>
+    <div class="err" id="lerr" role="alert"></div>
+  </div>
+</div>
+
+<!-- ===== Appli ===== -->
+<div id="app" hidden>
+  <header class="appbar">
+    <div class="av" id="av"></div>
+    <div class="who"><div class="nm" id="nm"></div><div class="st" id="st"></div></div>
+    <button class="ib" id="btnRef" aria-label="Actualiser"><svg class="i"><use href="#i-ref"/></svg></button>
+    <button class="ib" id="btnOut" aria-label="Se déconnecter"><svg class="i"><use href="#i-out"/></svg></button>
+  </header>
+  <main>
+    <!-- Préparateur -->
+    <section id="v-prep">
+      <div class="hero"><div class="wrap">
+        <h1 class="h">Préparer</h1>
+        <p>Prends le bon de livraison en photo : l'appli te montre où poser la commande.</p>
+        <label class="bigbtn"><svg class="i"><use href="#i-cam"/></svg>Scanner un bon<input type="file" accept="image/*" capture="environment" class="vh" id="inCam"></label>
+        <div class="row2">
+          <label class="btn2"><svg class="i"><use href="#i-img"/></svg>Galerie<input type="file" accept="image/*" class="vh" id="inGal"></label>
+          <button class="btn2" id="btnType"><svg class="i"><use href="#i-pen"/></svg>Écrire le nom</button>
+        </div>
+      </div></div>
+      <div class="wrap">
+        <div class="qbar" id="qBar" hidden><svg class="i"><use href="#i-cloud"/></svg><div class="tx" id="qTxt"></div><button class="btn sm" id="qGo">Réessayer</button></div>
+        <div class="sec-t">Posées aujourd'hui <small id="nPrep"></small></div>
+        <div id="prepList"></div>
+      </div>
+    </section>
+
+    <!-- Chauffeur -->
+    <section id="v-drv" hidden>
+      <div class="hero"><div class="wrap">
+        <h1 class="h">Trouver une commande</h1>
+        <p>Tape 2 ou 3 lettres du nom, ou des chiffres du numéro client.</p>
+        <div class="search"><svg class="i"><use href="#i-search"/></svg>
+          <input id="q" type="search" inputmode="search" placeholder="Nom ou numéro du client" autocomplete="off" aria-label="Nom ou numéro du client">
+          <button class="ib" id="qClr" aria-label="Effacer" hidden><svg class="i"><use href="#i-x"/></svg></button>
+        </div>
+      </div></div>
+      <div class="chips" id="tourChips"></div>
+      <div class="wrap" id="drvBody"></div>
+    </section>
+
+    <!-- Admin -->
+    <section id="v-adm" hidden>
+      <div class="hero"><div class="wrap">
+        <h1 class="h">Admin</h1>
+        <p>Les clients, leur tour, et le plan de la zone de préparation.</p>
+      </div></div>
+      <div class="wrap">
+        <div class="seg" id="seg">
+          <button data-a="cli" class="on">Clients</button>
+          <button data-a="unk">Inconnus <span class="bdg" id="unkN" hidden></span></button>
+          <button data-a="plan">Plan</button>
+          <button data-a="set">Réglages</button>
+        </div>
+        <div id="a-cli">
+          <div class="acts"><button class="btn pri" id="cliNew"><svg class="i"><use href="#i-plus"/></svg>Ajouter un client</button></div>
+          <details class="form">
+            <summary>Coller une liste de clients</summary>
+            <p class="note" style="margin:0">Une ligne par client : <b>Nom ; N° client ; Tour ; Places</b>. Le numéro et les places sont facultatifs.</p>
+            <textarea class="inp" id="impTxt" placeholder="Sodexo RTL ; BE000397 ; Brussel&#10;Bakkerij Peeters ; Antwerpen ; 2"></textarea>
+            <button class="btn" id="impBtn">Importer</button>
+          </details>
+          <div class="sec-t">Clients <small id="nCli"></small></div>
+          <div class="search flat"><svg class="i"><use href="#i-search"/></svg><input id="acq" type="search" placeholder="Chercher un client" aria-label="Chercher un client"></div>
+          <div class="list" id="cliList" style="margin-top:10px"></div>
+        </div>
+        <div id="a-unk" hidden>
+          <p class="note" style="margin:14px 2px 0">Clients scannés aujourd'hui mais pas encore dans la liste. Choisis leur tour : la prochaine fois, ce sera automatique.</p>
+          <div class="list" id="unkList" style="margin-top:12px"></div>
+        </div>
+        <div id="a-plan" hidden>
+          <p class="note" style="margin:14px 2px 0">Le plan fait 10 m × 10 m, en cases de 50 cm (une case = la place d'une commande). Les couloirs, le passage et le tapis roulant restent toujours libres. Touche une zone ou un couloir pour le déplacer ou changer sa taille.</p>
+          <div class="acts"><button class="btn" id="autoBtn"><svg class="i"><use href="#i-grid"/></svg>Répartir les zones selon le nombre de clients</button></div>
+          <div class="map" id="planMap"></div>
+          <div id="planEd"></div>
+          <div class="sec-t">Tours <small id="nTours"></small></div>
+          <p class="note" style="margin:-4px 2px 10px">L'ordre (flèches) place les zones sur le plan : de haut en bas, rangée par rangée, de gauche à droite. La taille règle la place de la zone. Touche ensuite « Répartir les zones ».</p>
+          <div class="list" id="tourList"></div>
+          <div class="form">
+            <h3>Ajouter un tour</h3>
+            <div style="display:flex;gap:10px"><input type="color" id="ntCol" value="#00897B" aria-label="Couleur du tour"><input class="inp" id="ntName" placeholder="Nom du tour"></div>
+            <button class="btn pri" id="ntAdd"><svg class="i"><use href="#i-plus"/></svg>Ajouter le tour</button>
+          </div>
+        </div>
+        <div id="a-set" hidden>
+          <div class="sec-t">Équipe <small id="nAcc"></small></div>
+          <p class="note" style="margin:-4px 2px 10px">Les <b>préparateurs</b> scannent et posent les commandes. Les <b>chauffeurs</b> peuvent seulement chercher et voir les bons (lecture seule).</p>
+          <div class="list" id="accList"></div>
+          <div class="form">
+            <h3>Ajouter un compte</h3>
+            <input class="inp" id="naUser" placeholder="Nom" autocapitalize="off" autocomplete="off">
+            <input class="inp" id="naPass" placeholder="Mot de passe" autocomplete="off">
+            <div class="seg in" id="naRole"><button data-r="preparer" class="on">Préparateur</button><button data-r="driver">Chauffeur</button></div>
+            <button class="btn pri" id="naAdd"><svg class="i"><use href="#i-plus"/></svg>Ajouter</button>
+          </div>
+          <div class="sec-t">Google Drive</div>
+          <div class="form" id="dState" style="margin-top:0"></div>
+          <div class="form">
+            <h3>Adresse du script Google</h3>
+            <input class="inp" id="dUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" aria-label="Adresse du script Google">
+            <button class="btn pri" id="dSave">Tester et enregistrer</button>
+            <div class="note" id="dMsg" role="status"></div>
+          </div>
+          <div class="form"><div class="note" id="dQueue"></div><button class="btn" id="dPush"><svg class="i"><use href="#i-cloud"/></svg>Envoyer maintenant</button></div>
+          <details class="form" id="dHow">
+            <summary>Relier ton Google Drive (une seule fois)</summary>
+            <ol class="how">
+              <li>De préférence sur un ordinateur, ouvre <b>script.google.com</b> avec le compte Google où tu veux les photos, puis <b>Nouveau projet</b>.</li>
+              <li>Efface tout le texte, colle le code, puis <b>Enregistrer</b>.<br><button class="btn sm" id="dCopy"><svg class="i"><use href="#i-copy"/></svg>Copier le code</button></li>
+              <li><b>Déployer</b> → <b>Nouveau déploiement</b> → roue ⚙ → <b>Application Web</b>. Exécuter en tant que : <b>Moi</b>. Qui a accès : <b>Tout le monde</b>. Puis <b>Déployer</b>.</li>
+              <li><b>Autoriser l'accès</b> → ton compte → <b>Paramètres avancés</b> → <b>Accéder au projet</b> → <b>Autoriser</b>.</li>
+              <li>Copie l'<b>URL de l'application Web</b>, colle-la plus haut, puis « Tester et enregistrer ».</li>
+              <li>Pour qu'un chauffeur ouvre lui-même le dossier dans Drive : dans Drive, partage le dossier <b>Livraison</b> avec son adresse Gmail, en <b>Lecteur</b>.</li>
+            </ol>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+  <nav class="tabs" id="tabs">
+    <button data-v="prep"><svg class="i"><use href="#i-box"/></svg>Préparer</button>
+    <button data-v="drv"><svg class="i"><use href="#i-truck"/></svg>Chauffeur</button>
+    <button data-v="adm" id="tabAdm" hidden><svg class="i"><use href="#i-gear"/></svg>Admin<span class="bdg" id="admN" hidden></span></button>
+  </nav>
+</div>
+
+<!-- ===== Où poser la commande ===== -->
+<div class="sheet" id="place" hidden>
+  <div class="sh-top" id="plTop"><div class="in">
+    <button class="ib x" id="plClose" aria-label="Annuler"><svg class="i"><use href="#i-x"/></svg></button>
+    <div class="kick">Pose la commande ici</div>
+    <div class="big-tour h" id="plTour"></div>
+    <div class="big-slot">Emplacement<b id="plSlot"></b></div>
+  </div></div>
+  <div class="sh-body wide">
+    <div class="col">
+      <div class="cl o1">
+        <img id="plThumb" alt="Photo du bon" hidden>
+        <div class="tx">
+          <div class="lbl">Client</div>
+          <div id="plKnown"><div class="nm" id="plName"></div><div class="cd" id="plCode"></div></div>
+          <div id="plUnknown" hidden><input class="inp" id="plNameIn" placeholder="Nom du client" aria-label="Nom du client"></div>
+        </div>
+        <button class="btn" id="plChange">Changer</button>
+      </div>
+      <button class="seebon o2" id="plSee" hidden><svg class="i"><use href="#i-img"/></svg>Voir le bon scanné en grand</button>
+      <div id="plWarns" class="o2"></div>
+      <div class="alts o3" id="plAlts"></div>
+      <div class="box o5">
+        <div class="lbl">Place prise par la commande</div>
+        <div class="seg in" id="plSize"><button data-p="1">1 place</button><button data-p="2">2</button><button data-p="3">3</button><button data-p="4">4</button></div>
+      </div>
+      <div class="acts o6"><button class="btn" id="plTourBtn"><svg class="i"><use href="#i-swap"/></svg>Changer de tour</button></div>
+    </div>
+    <div class="map o4" id="plMap"></div>
+  </div>
+  <div class="foot"><button class="btn pri" id="plOk"><svg class="i"><use href="#i-check"/></svg>Posé ici</button></div>
+</div>
+
+<!-- ===== Détail d'une commande ===== -->
+<div class="sheet" id="detail" hidden>
+  <div class="sh-top" id="dtTop"><div class="in">
+    <button class="ib x" id="dtClose" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button>
+    <div class="kick" id="dtKick"></div>
+    <div class="big-tour h" id="dtTour"></div>
+    <div class="big-slot" id="dtSlot"></div>
+  </div></div>
+  <div class="sh-body wide">
+    <div class="col">
+      <div class="cl o1"><div class="tx"><div class="lbl">Client</div><div class="nm" id="dtName"></div><div class="cd" id="dtCode"></div><div class="meta" id="dtMeta"></div></div></div>
+      <div class="photo o3" id="dtPhotoBox" hidden><div class="lbl" style="margin-bottom:8px">Bon de livraison</div><img id="dtPhoto" alt="Photo du bon de livraison" hidden><div class="note" id="dtPhotoMsg"></div><a class="btn sm" id="dtDrive" target="_blank" rel="noopener" hidden><svg class="i"><use href="#i-folder"/></svg>Ouvrir dans Google Drive</a></div>
+      <div class="acts o4" id="dtActs"></div>
+    </div>
+    <div class="map o2" id="dtMap"></div>
+  </div>
+</div>
+
+<!-- ===== Choisir un client ===== -->
+<div class="sheet" id="pick" hidden>
+  <div class="sh-head">
+    <button class="ib" id="pkBack" aria-label="Retour"><svg class="i"><use href="#i-back"/></svg></button>
+    <h2>Choisir le client</h2>
+  </div>
+  <div class="sh-body">
+    <div class="search flat"><svg class="i"><use href="#i-search"/></svg><input id="pq" type="search" placeholder="Nom ou numéro" autocomplete="off" aria-label="Nom ou numéro"></div>
+    <button class="btn full" id="pkNew" style="margin-top:10px" hidden></button>
+    <div class="list" id="pkList" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<!-- ===== Choisir un tour ===== -->
+<div class="sheet" id="tpick" hidden>
+  <div class="sh-head">
+    <button class="ib" id="tpBack" aria-label="Retour"><svg class="i"><use href="#i-back"/></svg></button>
+    <h2 id="tpTitle">Choisir le tour</h2>
+  </div>
+  <div class="sh-body"><p class="note" id="tpNote" style="margin:0 2px 12px"></p><div class="tiles" id="tpTiles"></div></div>
+</div>
+
+<!-- ===== Fiche client (admin) ===== -->
+<div class="sheet" id="cedit" hidden>
+  <div class="sh-head">
+    <button class="ib" id="ceBack" aria-label="Retour"><svg class="i"><use href="#i-back"/></svg></button>
+    <h2 id="ceTitle">Client</h2>
+  </div>
+  <div class="sh-body">
+    <div class="form" style="margin-top:0">
+      <label class="fld"><span>Nom (comme sur le bon)</span><input class="inp" id="ceName"></label>
+      <label class="fld"><span>N° client (BE…), facultatif</span><input class="inp" id="ceCode" autocapitalize="characters"></label>
+      <label class="fld"><span>Tour</span><select class="inp" id="ceTour"></select></label>
+      <div class="fld"><span>Place prise par sa commande</span><div class="seg in" id="ceSize"><button data-p="1">1 place</button><button data-p="2">2</button><button data-p="3">3</button><button data-p="4">4</button></div></div>
+      <button class="btn pri" id="ceSave">Enregistrer</button>
+      <button class="btn bad" id="ceDel"><svg class="i"><use href="#i-trash"/></svg>Supprimer ce client</button>
+    </div>
+  </div>
+</div>
+
+<div class="lb" id="lb" hidden><img id="lbImg" alt=""><button class="ib" id="lbClose" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button></div>
+
+<div class="wait" id="wait" hidden>
+  <img id="waitImg" alt="">
+  <div class="spin"></div>
+  <div class="h" style="font-size:1.6rem">Lecture du bon…</div>
+  <button class="btn" id="waitType"><svg class="i"><use href="#i-pen"/></svg>Trop long ? Écris le nom</button>
+</div>
+
+<div class="flash" id="flash" hidden>
+  <div class="ck"><svg class="i"><use href="#i-check"/></svg></div>
+  <div class="t1 h" id="flT1"></div>
+  <div class="t2" id="flT2"></div>
+  <div class="t3" id="flT3"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ================= Réglages ================= */
+const SB_URL = "https://ujvihkryzjrawamekwpu.supabase.co";
+const SB_KEY = "sb_publishable_s6F8C6S_gDlh68L5BfJ47Q_coFMjWKI";
+// Script Google de l'appli Preuve : sert aussi à lire les bons (OCR) quand on est dans le navigateur
+const MAIL_URL = "https://script.google.com/macros/s/AKfycbzGi4LjA5yAaXE4wVzr_592ZJOtTTdcD4m6o8IGtiYW9TPbWuKcbeWpRhYygMLUIjtE6A/exec";
+const FLOOR = {w:20, h:20};          // 10 m × 10 m en cases de 50 cm
+const UNK = "Autres";
+// Plan de base (dessin) : 4 rangées de zones, 3 couloirs, un passage en bas et le tapis roulant en bas à droite
+const DEF_AISLES = [
+  {name:"Couloir 1", kind:"aisle", gx:3,  gy:0,  gw:3, gh:16},
+  {name:"Couloir 2", kind:"aisle", gx:9,  gy:0,  gw:2, gh:16},
+  {name:"Couloir 3", kind:"aisle", gx:14, gy:0,  gw:3, gh:16},
+  {name:"Passage",   kind:"aisle", gx:0,  gy:16, gw:20, gh:4},
+  {name:"Tapis roulant", kind:"machine", gx:14, gy:18, gw:6, gh:2}];
+const SIZE_FACTOR = {1:0.5, 2:1, 3:2};            // taille de zone : petite, normale, grande
+const SIZE_NAMES = {1:"Petite", 2:"Normale", 3:"Grande"};
+
+/* ================= Outils ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const hm = iso => { if(!iso) return ""; const d=new Date(iso); return isNaN(d) ? "" : pad(d.getHours())+":"+pad(d.getMinutes()); };
+const todayIso = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+function toast(m,ms=2800){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),ms); }
+const ico = (id,size) => `<svg class="i"${size?` style="width:${size}px;height:${size}px"`:""}><use href="#${id}"/></svg>`;
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
+function norm(s){ return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim(); }
+const STOP = new Set(["de","la","le","les","du","des","van","der","den","het","en","et","bv","nv","sa","srl","sprl","bvba","vzw","asbl"]);
+function toks(s){ return norm(s).split(" ").filter(w=>w.length>1 && !/\d/.test(w) && !STOP.has(w)); }
+function lev(a,b){ const m=a.length,n=b.length; if(!m) return n; if(!n) return m; let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[n]; }
+function tokEq(a,b){ if(a===b) return true; const L=Math.max(a.length,b.length); if(Math.min(a.length,b.length)<4) return false; return lev(a,b) <= (L>=8?2:1); }
+function titleCase(x){ x=String(x||"").trim(); if(x===x.toUpperCase() && /[A-Z]/.test(x)) x=x.toLowerCase().replace(/(^|[\s.\-'])([a-zà-ÿ])/g,(m,p1,p2)=>p1+p2.toUpperCase()); return x; }
+function inkFor(hex){ const c=(hex||"#888888").replace("#",""); const r=parseInt(c.substr(0,2),16), g=parseInt(c.substr(2,2),16), b=parseInt(c.substr(4,2),16);
+  return (0.299*r+0.587*g+0.114*b)/255 > 0.62 ? "#15191F" : "#FFFFFF"; }
+const cmpKey = (a,b) => { for(let i=0;i<a.length;i++) if(a[i]!==b[i]) return a[i]-b[i]; return 0; };
+const errMsg = e => e && e.net ? "Pas de réseau. Réessaie." : "Erreur : "+(e && e.message || e);
+const plural = (n,w) => `${n} ${w}${n>1?"s":""}`;
+
+/* ================= Serveur (Supabase) ================= */
+async function rpc(fn, body){
+  const h={"apikey":SB_KEY,"Content-Type":"application/json"};
+  if(!SB_KEY.startsWith("sb_")) h.Authorization="Bearer "+SB_KEY;
+  let r; try{ r=await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:"POST",headers:h,body:JSON.stringify(body)}); }
+  catch(e){ const x=new Error("NET"); x.net=true; throw x; }
+  const txt=await r.text(); let j=null; try{ j=txt?JSON.parse(txt):null; }catch(e){}
+  if(!r.ok){ const x=new Error((j&&j.message)||("HTTP "+r.status)); x.server=true; throw x; }
+  return j;
+}
+const cred = () => ({p_user:me.user, p_pass:me.pass});
+const acred = () => ({a_user:me.user, a_pass:me.pass});
+
+/* ================= Données ================= */
+let me=null, S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}, synced=false, drvTour=lsGet("pr_drv_tour"), adminTab="cli", lastHash="", syncing=false, admPending=false;
+let cur=null, dt=null, ce=null, planSel=null, planDraft=null;
+const photoCache={};
+const myRole = () => S.me || (me && me.role==="admin" ? "admin" : (me && me.prole) || "driver");
+const canPrep = () => ["admin","preparer"].includes(myRole());
+const isAdmin = () => myRole()==="admin";
+const activeTours = () => S.tours.filter(t=>t.active!==false);
+const tourOf = n => S.tours.find(t=>t.name===n) || {name:n||UNK, color:"#607D8B", gx:0, gy:0, gw:4, gh:2, active:true};
+const ordersOfTour = n => S.orders.filter(o=>o.tour===n);
+function ordersOfClient(c){ return S.orders.filter(o=>o.client_id ? o.client_id===c.id : norm(o.client_name)===norm(c.name)); }
+function fixOrder(o){
+  o.at=o.at||o.created_at; o.by=o.by||o.by_user; o.cells=Array.isArray(o.cells)?o.cells:[]; o.places=o.places||o.cells.length||1;
+  if(o.pending===undefined) o.pending=!!o.photo_pending; if(o.legacy===undefined) o.legacy=false; o.photo_id=o.photo_id||null;
+  return o;
+}
+
+/* ================= Plan : zones, couloirs, places ================= */
+const inRect = (r,c) => c[0]>=r.gx && c[0]<r.gx+r.gw && c[1]>=r.gy && c[1]<r.gy+r.gh;
+const rectDist = (r,x,y) => Math.max(r.gx-x, x-(r.gx+r.gw-1), 0)+Math.max(r.gy-y, y-(r.gy+r.gh-1), 0);
+const inAisle = (x,y) => S.aisles.some(a=>inRect(a,[x,y]));
+const walkways = () => S.aisles.filter(a=>a.kind!=="machine");
+const aisleDist = (x,y) => { const w=walkways(); return w.length ? Math.min(...w.map(a=>rectDist(a,x,y))) : 0; };
+const zoneAt = c => activeTours().find(t=>inRect(t,c)) || null;
+// Ordre des places dans une zone : rangée par rangée (du haut vers le bas), du fond (loin du couloir) vers le couloir
+let zcache={}, zkey="";
+function zoneCells(t){
+  const ak=JSON.stringify(S.aisles.map(a=>[a.gx,a.gy,a.gw,a.gh,a.kind])); if(ak!==zkey){ zcache={}; zkey=ak; }
+  const k=[t.gx,t.gy,t.gw,t.gh].join(",");
+  if(zcache[k]) return zcache[k];
+  const list=[];
+  for(let y=t.gy;y<t.gy+t.gh;y++) for(let x=t.gx;x<t.gx+t.gw;x++){ if(x<0||y<0||x>=FLOOR.w||y>=FLOOR.h||inAisle(x,y)) continue; list.push([x,y,aisleDist(x,y)]); }
+  list.sort((a,b)=>(a[1]-b[1])||(b[2]-a[2])||(a[0]-b[0]));
+  const idx={}; list.forEach((c,i)=>{ idx[c[0]+","+c[1]]=i+1; });
+  return zcache[k]={list, idx};
+}
+// Même règle que le serveur : d'abord la zone du tour ; zone pleine → la place libre la plus proche
+// (jamais dans un couloir, la zone « Autres » en dernier)
+function allocCells(tourName, places, excludeId){
+  const z=S.tours.find(t=>t.name===tourName); if(!z) return [];
+  const others=activeTours().filter(t=>t.name!==z.name);
+  const occ=new Set(); S.orders.forEach(o=>{ if(o.id!==excludeId) (o.cells||[]).forEach(c=>occ.add(c[0]+","+c[1])); });
+  const res=[];
+  for(let i=0;i<Math.max(1,Math.min(places||1,8));i++){
+    let best=null, bk=null;
+    for(let gx=0;gx<FLOOR.w;gx++) for(let gy=0;gy<FLOOR.h;gy++){
+      if(occ.has(gx+","+gy) || inAisle(gx,gy)) continue;
+      const inside=inRect(z,[gx,gy]), other=inside?null:others.find(t=>inRect(t,[gx,gy]));
+      const key=[inside?0:(other && other.name===UNK?2:1), inside?0:rectDist(z,gx,gy), (!inside && other)?1:0, gy, -aisleDist(gx,gy), gx];
+      if(!bk || cmpKey(key,bk)<0){ bk=key; best=[gx,gy]; }
+    }
+    if(!best) break; occ.add(best[0]+","+best[1]); res.push(best);
+  }
+  return res;
+}
+function numsText(ns){ ns=[...ns].sort((a,b)=>a-b); if(!ns.length) return "—"; if(ns.length===1) return String(ns[0]);
+  return ns.every((n,i)=>!i||n===ns[i-1]+1) ? ns[0]+" à "+ns[ns.length-1] : ns.join(", "); }
+// « 7 », « 7 à 10 », ou « Lier 12 » si la zone du tour était pleine
+function placeInfo(tourName, cells){
+  const t=tourOf(tourName);
+  if(!cells || !cells.length) return {text:"—", own:true, zone:t.name, over:false, nums:"—"};
+  const z=inRect(t,cells[0]) ? t : zoneAt(cells[0]);
+  if(!z) return {text:"à côté", own:false, zone:null, over:true, nums:""};
+  const zc=zoneCells(z), ns=cells.filter(c=>inRect(z,c)).map(c=>zc.idx[c[0]+","+c[1]]).filter(Boolean);
+  let nums=numsText(ns); if(ns.length<cells.length) nums+=" + à côté";
+  const own=z.name===t.name;
+  return {text: own?nums:z.name+" "+nums, own, zone:z.name, over:!own || ns.length<cells.length, nums};
+}
+const orderLabel = o => placeInfo(o.tour,o.cells).text;
+
+/* ================= Synchronisation ================= */
+async function sync(){
+  if(!me || syncing) return; syncing=true;
+  try{
+    const j=await rpc("pr_sync",cred());
+    const before=myRole();
+    S={tours:j.tours||[], clients:j.clients||[], orders:(j.orders||[]).map(fixOrder), aisles:j.aisles||[], settings:j.settings||{}, me:j.me||null};
+    if(me && S.me && me.prole!==S.me){ me.prole=S.me; lsSet("pr_session",me); }
+    const first=!synced; synced=true;
+    setNet(true); if(before!==myRole()) applyRole(); renderAll();
+    if(first){ pump(); migrateLegacy(); }
+  }catch(e){
+    if(e.server && /Accès refusé/i.test(e.message)){ logout(); toast("Session expirée : reconnecte-toi."); }
+    else setNet(false);
+  }
+  syncing=false;
+}
+const ROLE_TAG = {admin:"ADMIN", preparer:"PRÉPARATEUR", driver:"CHAUFFEUR"};
+function setNet(ok){ $("st").innerHTML=`<span class="dot${ok?"":" off"}"></span>${ok?"À jour · "+hm(new Date().toISOString()):"Pas de réseau"}${me?` <span class="tag">${ROLE_TAG[myRole()]||""}</span>`:""}`; }
+
+/* ================= Dessin du plan (avec le X) ================= */
+let mapN=0;
+function mapSvg(o){
+  const W=FLOOR.w, H=FLOOR.h, act=activeTours(), target=o.tour?tourOf(o.tour):null, tc=o.cells||[], pid="hz"+(++mapN);
+  const FONT="font-family:Archivo,system-ui,sans-serif";
+  let s=`<svg viewBox="-0.7 -0.7 ${W+1.4} ${H+1.4}" role="img" aria-label="Plan de la zone de préparation">`;
+  s+=`<defs><pattern id="${pid}" width=".7" height=".7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".7" height=".7" fill="var(--surface-2)"/><line x1="0" y1="0" x2="0" y2=".7" stroke="var(--line)" stroke-width=".16"/></pattern></defs>`;
+  s+=`<rect x="0" y="0" width="${W}" height="${H}" rx=".4" fill="var(--floor)" stroke="var(--ink-2)" stroke-opacity=".5" stroke-width=".1"/>`;
+  for(let i=2;i<W;i+=2) s+=`<line x1="${i}" y1="0" x2="${i}" y2="${H}" stroke="var(--floor-line)" stroke-width=".04"/>`;
+  for(let i=2;i<H;i+=2) s+=`<line x1="0" y1="${i}" x2="${W}" y2="${i}" stroke="var(--floor-line)" stroke-width=".04"/>`;
+  // couloirs, passage, tapis roulant : toujours libres
+  S.aisles.forEach((a,i)=>{
+    const sel=o.sel && o.sel.kind==="aisle" && o.sel.i===i, mach=a.kind==="machine";
+    const vert=a.gh>a.gw, cx=a.gx+a.gw/2, cy=a.gy+a.gh/2, thick=vert?a.gw:a.gh, len=vert?a.gh:a.gw;
+    const label=(a.name||(mach?"Machine":"Couloir "+(i+1))).toUpperCase();
+    s+=`<rect${o.click?` data-a="${i}" style="cursor:pointer"`:""} x="${a.gx}" y="${a.gy}" width="${a.gw}" height="${a.gh}" rx="${mach?.3:0}" fill="${mach?"var(--machine)":`url(#${pid})`}" stroke="${sel?"var(--ink)":mach?"var(--machine)":"var(--line)"}" stroke-width="${sel?.16:mach?.1:.06}"${sel?' stroke-dasharray=".5 .3"':""}/>`;
+    if(mach){   // dessin d'un tapis roulant : rails verts, bande sombre, rouleaux, tambours aux deux bouts
+      const m=.2, tx0=a.gx+m, ty0=a.gy+m, tw=a.gw-2*m, th=a.gh-2*m;
+      s+=`<rect x="${tx0}" y="${ty0}" width="${tw}" height="${th}" rx="${Math.min(tw,th)/2}" fill="#35424D" pointer-events="none"/>`;
+      for(let k=1;k<len*2;k++){ const p=(vert?a.gy:a.gx)+k/2; if(p<(vert?ty0:tx0)+Math.min(tw,th)/2 || p>(vert?ty0+th:tx0+tw)-Math.min(tw,th)/2) continue;
+        s+= vert ? `<line x1="${tx0+.12}" y1="${p}" x2="${tx0+tw-.12}" y2="${p}" stroke="#fff" stroke-opacity=".28" stroke-width=".07" pointer-events="none"/>`
+                 : `<line x1="${p}" y1="${ty0+.12}" x2="${p}" y2="${ty0+th-.12}" stroke="#fff" stroke-opacity=".28" stroke-width=".07" pointer-events="none"/>`; }
+      const r=Math.min(tw,th)/2-.12;
+      [0,1].forEach(e=>{ const ex= vert ? cx : (e?a.gx+a.gw-m-r-.12:a.gx+m+r+.12), ey= vert ? (e?a.gy+a.gh-m-r-.12:a.gy+m+r+.12) : cy;
+        s+=`<circle cx="${ex}" cy="${ey}" r="${r}" fill="#5A6A77" stroke="#fff" stroke-opacity=".6" stroke-width=".06" pointer-events="none"/><circle cx="${ex}" cy="${ey}" r="${r*.35}" fill="#fff" fill-opacity=".7" pointer-events="none"/>`; });
+    }
+    const ls=mach?.03:.08, fs=Math.max(.3, Math.min(mach?.62:.72, thick*.38, ((len-.9)/label.length-ls)/.64)), tl=label.length*(fs*.64+ls);
+    if(!mach && len>tl+3.2){
+      const e1=(len-tl)/2-.6, ar=Math.min(.32, thick*.2), a0=vert?a.gy:a.gx;
+      const seg=(p1,p2)=> vert ? `M${cx} ${p1}L${cx} ${p2}` : `M${p1} ${cy}L${p2} ${cy}`;
+      s+=`<path d="${seg(a0+.6,a0+e1)} ${seg(a0+len-e1,a0+len-.6)}" stroke="var(--ink-2)" stroke-opacity=".5" stroke-width=".08" stroke-dasharray=".3 .22" fill="none" pointer-events="none"/>`;
+      s+= vert ? `<path d="M${cx-ar} ${a.gy+.6+ar*1.3}L${cx} ${a.gy+.6}L${cx+ar} ${a.gy+.6+ar*1.3}M${cx-ar} ${a.gy+a.gh-.6-ar*1.3}L${cx} ${a.gy+a.gh-.6}L${cx+ar} ${a.gy+a.gh-.6-ar*1.3}" stroke="var(--ink-2)" stroke-opacity=".65" stroke-width=".09" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`
+               : `<path d="M${a.gx+.6+ar*1.3} ${cy-ar}L${a.gx+.6} ${cy}L${a.gx+.6+ar*1.3} ${cy+ar}M${a.gx+a.gw-.6-ar*1.3} ${cy-ar}L${a.gx+a.gw-.6} ${cy}L${a.gx+a.gw-.6-ar*1.3} ${cy+ar}" stroke="var(--ink-2)" stroke-opacity=".65" stroke-width=".09" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
+    }
+    const ty = (!vert && mach) ? a.gy-.42 : (!vert && a.gh>=3) ? a.gy+Math.min(1.2,a.gh/2) : cy;    // passage : nom en haut, près des couloirs
+    s+=`<text transform="translate(${cx} ${ty})${vert?" rotate(-90)":""}" y="${(fs*.36).toFixed(2)}" text-anchor="middle" font-size="${fs.toFixed(2)}" font-weight="800" letter-spacing="${ls}" fill="${mach?"var(--machine)":"var(--ink-2)"}"${mach?` stroke="var(--surface)" stroke-width="${(fs*.2).toFixed(2)}" paint-order="stroke"`:""} pointer-events="none" style="${FONT}">${esc(label)}</text>`;
+  });
+  // zones des tours
+  for(const t of act){
+    const on=target && t.name===target.name, dim=target && !on, sel=o.sel && o.sel.kind==="zone" && o.sel.name===t.name;
+    s+=`<rect${o.click?` data-z="${esc(t.name)}" style="cursor:pointer"`:""} x="${t.gx+.08}" y="${t.gy+.08}" width="${Math.max(.2,t.gw-.16)}" height="${Math.max(.2,t.gh-.16)}" rx=".3" fill="${t.color}" fill-opacity="${on?.2:dim?.06:.15}" stroke="${t.color}" stroke-opacity="${dim?.3:1}" stroke-width="${on||sel?.16:.07}"${sel?' stroke-dasharray=".5 .3"':""}/>`;
+  }
+  if(target && tc.length){
+    const t=target;
+    for(let c=1;c<t.gw;c++) s+=`<line x1="${t.gx+c}" y1="${t.gy+.12}" x2="${t.gx+c}" y2="${t.gy+t.gh-.12}" stroke="${t.color}" stroke-opacity=".35" stroke-width=".03" pointer-events="none"/>`;
+    for(let r=1;r<t.gh;r++) s+=`<line x1="${t.gx+.12}" y1="${t.gy+r}" x2="${t.gx+t.gw-.12}" y2="${t.gy+r}" stroke="${t.color}" stroke-opacity=".35" stroke-width=".03" pointer-events="none"/>`;
+  }
+  // commandes déjà posées
+  for(const od of S.orders){ if(od.id===o.skip) continue; const t=tourOf(od.tour), dim=target && t.name!==target.name;
+    for(const c of od.cells||[]){ const ext=!inRect(t,c);
+      s+=`<rect x="${c[0]+.14}" y="${c[1]+.14}" width=".72" height=".72" rx=".14" fill="${t.color}" fill-opacity="${dim?.22:.55}"${ext?` stroke="${t.color}" stroke-width=".08" stroke-dasharray=".16 .1"`:""} pointer-events="none"/>`; } }
+  // noms des zones
+  for(const t of act){
+    if(target && t.name===target.name && tc.length) continue;
+    // zone étroite et haute : le nom est écrit à la verticale, plus grand
+    const cw=Math.max(3,t.name.length*.5), fh=Math.min(.95, t.gh*.6, (t.gw-.4)/cw), fv=Math.min(.95, t.gw*.6, (t.gh-.4)/cw);
+    const vert=fv>fh*1.25, fs=vert?fv:fh, dim=target && t.name!==target.name, cx=t.gx+t.gw/2, cy=t.gy+t.gh/2;
+    s+=`<text transform="translate(${cx} ${cy})${vert?" rotate(-90)":""}" y="${(fs*.36).toFixed(2)}" text-anchor="middle" font-size="${fs.toFixed(2)}" font-weight="800" fill="${t.color}" fill-opacity="${dim?.5:1}" stroke="var(--surface)" stroke-width="${(fs*.22).toFixed(2)}" stroke-opacity=".85" paint-order="stroke" pointer-events="none" style="${FONT};font-stretch:72%">${esc(t.name)}</text>`;
+  }
+  // le X : là où poser la commande
+  if(target){
+    tc.forEach((c,i)=>{ const x=c[0]+.5, y=c[1]+.5, d=`M${x-.34} ${y-.34}L${x+.34} ${y+.34}M${x+.34} ${y-.34}L${x-.34} ${y+.34}`;
+      if(i===0) s+=`<circle class="pulse" cx="${x}" cy="${y}" r="1.2" fill="none" stroke="var(--ink)" stroke-width=".1"/>`;
+      s+=`<rect x="${c[0]+.04}" y="${c[1]+.04}" width=".92" height=".92" rx=".16" fill="${target.color}" stroke="var(--ink)" stroke-width=".08"/>`;
+      s+=`<path d="${d}" stroke="var(--surface)" stroke-width=".46" stroke-linecap="round"/><path d="${d}" stroke="var(--ink)" stroke-width=".24" stroke-linecap="round"/>`; });
+    if(tc.length){ const c0=tc[0], lab=placeInfo(target.name,tc).text, fs=.8, tw=Math.max(1.7, lab.length*fs*.6+.9), th=1.2;
+      let tx=c0[0]+.5-tw/2, ty=c0[1]-th-.35; if(ty<-.6) ty=c0[1]+1.35; tx=Math.max(-.6,Math.min(W+.6-tw,tx));
+      s+=`<g pointer-events="none"><rect x="${tx}" y="${ty}" width="${tw}" height="${th}" rx=".32" fill="var(--ink)"/><text x="${tx+tw/2}" y="${ty+th/2+fs*.36}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="var(--surface)" style="${FONT};font-stretch:80%">${esc(lab)}</text></g>`; }
+  }
+  s+=`</svg>`;
+  if(target && tc.length){ const pi=placeInfo(target.name,tc);
+    s+=`<div class="leg">Zone <b>${esc(target.name)}</b> : les places se remplissent rangée par rangée, du fond vers le couloir.${pi.over?" Zone pleine : la commande va juste à côté (bord en pointillés).":""}</div>`; }
+  return s;
+}
+
+/* ================= Lecture du bon (OCR) ================= */
+const CLIENT_KEYS=/^(client|klant|naam|nom|destinataire|livr[ée] à|leveradres|afleveradres|leveren aan|deliver to|ship to)(?=[\s:.\-]|$)\s*[:.\-]?\s*(.*)$/i;
+const HEADER_WORDS=/leveringsnota|levdatum|klant|bonnr|\bblz\b|omschrijving|\bcode\b|pr\.?\s?(in|ex)\b|waarde|factuur|bestel|datum|totaal|btw|\bbest\b|\bover\b|\blev\b|hoev|verpakking|verdeellijst|lotnummer|artikelcode|lactose|gluten|\btel\b|e-?mail|bakkerij|mechelen|via gps|kanaaldijk|schoten/i;
+const ADDRESS=/\b\d{4}\s+[A-Za-zÀ-ÿ]|straat|laan|plein|\blei\b|\bweg\b|\brue\b|avenue|^B-\d{4}/i;
+const CUST_CODE=/\s*\bBE\s?[0-9O]{5,7}\b.*$/i;
+function cleanName(x){ x=x.replace(CUST_CODE,"").replace(/\(\s*\d+\s*\)\s*$/,"").replace(/^verdeelgroep\s*\d*\s*[-–:]\s*/i,"").trim(); return titleCase(x); }
+function normItems(items){ return (items||[]).map((x,i)=>typeof x==="string"?{t:x,top:i*10,h:0}:x).map(x=>({t:String(x.t||"").trim(),top:+x.top||0,h:+x.h||0})).filter(x=>x.t); }
+function guessName(items){
+  items=[...items].sort((a,b)=>a.top-b.top); items.forEach(it=>{ it.c=cleanName(it.t); });
+  const wordy=x=>{ const w=x.split(/\s+/).filter(Boolean); const L=w.map(v=>v.replace(/[^A-Za-zÀ-ÿ]/g,"").length); return Math.max(0,...L)>=4 && L.reduce((a,b)=>a+b,0)/w.length>=2.6; };
+  const ok=it=>it.c.length>=3 && (it.c.match(/[A-Za-zÀ-ÿ]/g)||[]).length>=3 && wordy(it.c) && !HEADER_WORDS.test(it.c) && !ADDRESS.test(it.c) && !/\d{3,}/.test(it.c);
+  for(const it of items) if(/verdeelgroep/i.test(it.t) && ok(it)) return it.c;
+  for(const it of items) if(/\bBE\s?[0-9O]{5,7}\b/i.test(it.t) && !/\d\.\d{3}\.\d{3}/.test(it.t) && ok(it)) return it.c;
+  for(const it of items){ const m=it.t.match(CLIENT_KEYS); if(m && m[2] && m[2].trim().length>1 && !HEADER_WORDS.test(m[2]) && !/^\d+$/.test(m[2].trim())) return cleanName(m[2]); }
+  const cands=items.filter(ok); if(!cands.length) return "";
+  const minT=items[0].top, span=Math.max(1,items[items.length-1].top-minT); let best=null, bs=-1;
+  cands.forEach(it=>{ let sc=it.h||1; if((it.top-minT)/span<0.4) sc*=1.4; if(sc>bs){ bs=sc; best=it; } });
+  return best ? best.c : "";
+}
+// Compare le texte du bon avec la liste des clients : numéro client d'abord, puis le nom (même avec quelques fautes de lecture)
+function clientScore(c, items, fullToks, codes){
+  let s = c.code && codes.includes(c.code.replace(/\s/g,"").toUpperCase()) ? 1.2 : 0;
+  const ct=toks(c.name); if(!ct.length) return s;
+  for(const it of items){ const lt=toks(it.t); if(!lt.length) continue;
+    const hit=ct.filter(a=>lt.some(b=>tokEq(a,b))).length;
+    s=Math.max(s, 2*hit/(ct.length+lt.length)*Math.sqrt(hit/ct.length) + (hit===ct.length?0.15:0)); }
+  const hit=ct.filter(a=>fullToks.some(b=>tokEq(a,b))).length;
+  return Math.max(s, 0.85*hit/ct.length);
+}
+function analyze(raw){
+  const items=normItems(raw), full=items.map(x=>x.t).join("\n");
+  const codes=[...full.toUpperCase().matchAll(/\bBE\s?([0-9O]{5,7})\b/g)].map(m=>"BE"+m[1].replace(/O/g,"0"));
+  const ft=toks(full);
+  const sc=S.clients.map(c=>({c,s:clientScore(c,items,ft,codes)})).sort((a,b)=>b.s-a.s);
+  const best=sc[0], second=sc[1], guess=guessName(items), code=codes[0]||"";
+  const alts=(min,ex)=>sc.filter(x=>x.s>=min && x.c!==ex).slice(0,3).map(x=>x.c);
+  if(best && best.s>=0.75 && (!second || best.s-second.s>=0.15 || best.s>=1.2)) return {client:best.c, conf:"ok", alts:alts(0.45,best.c), guess, code};
+  if(best && best.s>=0.45) return {client:best.c, conf:"check", alts:alts(0.3,best.c), guess, code};
+  return {client:null, conf:"unknown", alts:alts(0.3,null), guess, code};
+}
+let ocrToken=0, ocrTimer=null;
+function runOcr(dataUrl){
+  const tk=++ocrToken; clearTimeout(ocrTimer);
+  ocrTimer=setTimeout(()=>{ if(tk===ocrToken) window.onOcrError(); },30000);
+  const b64=dataUrl.split(",")[1];
+  if(window.Android && window.Android.ocrImage){ window.Android.ocrImage(b64); return; }   // appli Android : lecture du téléphone (ML Kit)
+  if(!navigator.onLine){ window.onOcrError(); return; }
+  fetch(MAIL_URL,{method:"POST",body:JSON.stringify({action:"ocr", user:me.user, pass:me.pass, b64})})
+    .then(r=>r.json()).then(j=>{ if(tk!==ocrToken) return; if(j.ok && j.lines) window.onOcrResult(j.lines); else window.onOcrError(); })
+    .catch(()=>{ if(tk===ocrToken) window.onOcrError(); });
+}
+window.onOcrResult=function(items){
+  if(!cur || !cur.reading) return;
+  clearTimeout(ocrTimer); ocrToken++; cur.reading=false;
+  const r=analyze(items); setClient(r.client, r);
+  $("wait").hidden=true; openPlace();
+};
+window.onOcrError=function(){
+  clearTimeout(ocrTimer); ocrToken++;
+  if(!cur || !cur.reading) return; cur.reading=false;
+  setClient(null,{conf:"unknown", guess:"", code:"", alts:[], failed:true});
+  $("wait").hidden=true; openPlace();
+};
+
+/* ================= Préparateur ================= */
+function loadImg(src){ return new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=src; }); }
+function toJpeg(im,max,q){ const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)); const c=document.createElement("canvas");
+  c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); return c.toDataURL("image/jpeg",q); }
+const newCur = photo => ({id:uuid(), photo, reading:false, client:null, name:"", code:"", tour:UNK, conf:"unknown", alts:[], places:1});
+async function onPhoto(file){
+  let im; try{ im=await loadImg(URL.createObjectURL(file)); }catch(e){ toast("Impossible de lire la photo. Réessaie."); return; }
+  const photo=toJpeg(im,1800,0.82);          // lisible dans Google Drive, et assez net pour la lecture du nom
+  cur=newCur(photo); cur.reading=true;
+  $("waitImg").src=photo; $("wait").hidden=false;
+  runOcr(photo);
+}
+function setClient(c, r){
+  r=r||{};
+  cur.client=c||null; cur.conf=r.conf || (c?"ok":"unknown"); cur.alts=r.alts||[]; cur.failed=!!r.failed;
+  if(c){ cur.name=c.name; cur.code=c.code||r.code||""; cur.tour=c.tour||UNK; cur.places=c.places||1; }
+  else { if(r.guess!==undefined) cur.name=r.guess; cur.code=r.code||cur.code||""; cur.tour=UNK; }
+}
+$("inCam").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(f) onPhoto(f); };
+$("inGal").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(f) onPhoto(f); };
+$("btnType").onclick=()=>{ cur=newCur(null); openPlace(); openPick(""); };
+$("waitType").onclick=()=>{ if(!cur) return; cur.reading=false; ocrToken++; clearTimeout(ocrTimer); $("wait").hidden=true; setClient(null,{conf:"unknown",guess:"",alts:[]}); openPlace(); openPick(""); };
+
+function dupsOf(){ if(!cur) return []; return S.orders.filter(o=> (cur.client && o.client_id===cur.client.id) || (cur.name && norm(o.client_name)===norm(cur.name))); }
+function renderPlace(){
+  if(!cur) return;
+  const t=tourOf(cur.tour), known=!!cur.client;
+  cur.pred=allocCells(t.name, cur.places, null);
+  const pi=placeInfo(t.name, cur.pred);
+  const top=$("plTop"); top.style.background=t.color; top.style.color=inkFor(t.color);
+  $("plTour").textContent=t.name; $("plSlot").textContent=pi.text; $("plSlot").classList.toggle("long", pi.text.length>8);
+  $("plThumb").hidden=!cur.photo; if(cur.photo) $("plThumb").src=cur.photo; $("plSee").hidden=!cur.photo;
+  $("plKnown").hidden=!known; $("plUnknown").hidden=known;
+  if(known){ $("plName").textContent=cur.client.name; $("plCode").textContent=[cur.client.code, "Tour habituel : "+cur.client.tour].filter(Boolean).join(" · "); }
+  else if(document.activeElement!==$("plNameIn")) $("plNameIn").value=cur.name||"";
+  $("plChange").textContent = known ? "Changer" : "Liste";
+  document.querySelectorAll("#plSize button").forEach(b=>b.classList.toggle("on", +b.dataset.p===cur.places));
+  const w=[];   // [classe, html déjà sûr]
+  if(!known && cur.tour===UNK) w.push(["bad", cur.failed ? "Bon illisible. Écris le nom du client, ou choisis-le dans la liste. En attendant, pose la commande dans « Autres »."
+                                              : "Client inconnu. Pose la commande dans la zone « Autres » : l'admin lui choisira son tour."]);
+  else if(!known) w.push(["", "Client inconnu : tour choisi à la main pour aujourd'hui."]);
+  if(known && cur.conf==="check") w.push(["", "Pas sûr à 100 % : vérifie que c'est bien ce client."]);
+  if(known && cur.tour!==cur.client.tour) w.push(["", esc(`Tour changé pour aujourd'hui (d'habitude : ${cur.client.tour}).`)]);
+  if(!cur.pred.length) w.push(["bad", "Plus aucune place libre sur le plan."]);
+  else if(pi.over) w.push(["", pi.zone && !pi.own ? esc(`La zone ${t.name} est pleine : pose la commande dans la zone ${pi.zone}, place ${pi.nums} (juste à côté).`)
+                                                  : "La zone est pleine : pose la commande juste à côté (bord en pointillés sur le plan)."]);
+  const d=dupsOf();
+  if(d.length){ const o=d[0];
+    w.push(["bad", `${esc(`Déjà posée aujourd'hui à ${hm(o.at)} : ${o.tour} ${orderLabel(o)}.`)} <button class="link" data-see="${esc(o.id)}">Voir où elle est</button>`]); }
+  $("plWarns").innerHTML=w.map(([k,m])=>`<div class="warn ${k}">${ico("i-alert")}<div>${m}</div></div>`).join("");
+  $("plWarns").querySelectorAll("[data-see]").forEach(b=>b.onclick=()=>{ const o=S.orders.find(x=>x.id===b.dataset.see); if(o) openDetail(o,null); });
+  const al=$("plAlts"); al.innerHTML="";
+  if(cur.alts.length){ al.innerHTML=`<span>C'est plutôt :</span>`;
+    cur.alts.forEach(c=>{ const b=document.createElement("button"); b.className="chip"; b.innerHTML=`<i style="background:${esc(tourOf(c.tour).color)}"></i>${esc(c.name)}`;
+      b.onclick=()=>{ setClient(c,{conf:"ok"}); renderPlace(); }; al.appendChild(b); }); }
+  $("plMap").innerHTML=mapSvg({tour:t.name, cells:cur.pred});
+  $("plOk").disabled=!(known || (cur.name||"").trim()) || !cur.pred.length;
+}
+function openPlace(){ renderPlace(); if($("place").hidden) openSheet("place"); sync(); }
+document.querySelectorAll("#plSize button").forEach(b=>b.onclick=()=>{ if(!cur) return; cur.places=+b.dataset.p; renderPlace(); });
+$("plNameIn").oninput=()=>{ cur.name=$("plNameIn").value; $("plOk").disabled=!cur.name.trim() || !(cur.pred||[]).length; };
+$("plNameIn").onblur=()=>{ if(cur){ cur.name=titleCase($("plNameIn").value); renderPlace(); } };
+$("plChange").onclick=()=>openPick(cur && cur.client ? "" : (cur&&cur.name)||"");
+$("plTourBtn").onclick=()=>openTourPick("Changer de tour", "Seulement pour cette commande. Pour changer le tour du client pour toujours : Admin.", cur.tour, n=>{ cur.tour=n; renderPlace(); });
+$("plClose").onclick=()=>history.back();
+$("plThumb").onclick=$("plSee").onclick=()=>{ if(cur && cur.photo) openLb(cur.photo); };
+$("plOk").onclick=async()=>{
+  if(!cur) return; const name=(cur.client?cur.client.name:titleCase(cur.name||"")).trim(); if(!name) return;
+  const b=$("plOk"); b.disabled=true; b.textContent="Enregistrement…";
+  const pred=cur.pred||[];
+  try{
+    const o=fixOrder(await rpc("pr_order_put",{...cred(), p_id:cur.id, p_client_id:cur.client?cur.client.id:null, p_name:name, p_code:cur.code||null,
+      p_tour:cur.tour, p_places:cur.places, p_cells:pred, p_with_photo:!!cur.photo}));
+    o.legacy=false; o.pending=!!cur.photo;
+    S.orders=[o, ...S.orders.filter(x=>x.id!==o.id)];
+    if(cur.photo){   // la photo part vers Google Drive en arrière-plan
+      photoCache[o.id]=cur.photo;
+      await qPut({id:o.id, day:o.day||todayIso(), at:o.at||new Date().toISOString(), client:name, code:cur.code||"", tour:o.tour, cells:o.cells, by:me.user, b64:cur.photo.split(",")[1], tries:0});
+      pump();
+    }
+    const t=tourOf(o.tour), changed=JSON.stringify(o.cells)!==JSON.stringify(pred); cur=null;
+    history.back();
+    flash(t, orderLabel(o), name, changed);
+    renderAll(true);
+  }catch(e){ toast(errMsg(e),4000); b.disabled=false; }
+  b.innerHTML=`${ico("i-check")}Posé ici`;
+};
+function flash(t,label,name,changed){
+  const f=$("flash"); f.style.background=t.color; f.style.color=inkFor(t.color);
+  $("flT1").textContent=t.name; $("flT2").textContent=(changed?"Nouvelle place : ":"Emplacement ")+label;
+  $("flT3").textContent=changed ? "Un collègue vient de prendre la place prévue. Pose-la ici." : name+" · posé ✔";
+  f.hidden=false; clearTimeout(f._h); f._h=setTimeout(()=>f.hidden=true, changed?5000:1700); f.onclick=()=>{ f.hidden=true; };
+}
+function orderRow(o, opt={}){
+  const t=tourOf(o.tour), b=document.createElement("button"); b.className="it";
+  b.innerHTML=`<span class="bar" style="background:${esc(t.color)}"></span><span class="tx"><span class="n">${esc(o.client_name)}</span><span class="s">${esc([t.name, o.code, o.places>1?o.places+" places":"", opt.who!==false && o.by ? "par "+o.by : "", o.pending && !o.photo_id ? "photo en envoi" : (o.photo_id||o.legacy||o.pending) ? "bon en photo" : ""].filter(Boolean).join(" · "))}</span></span><span class="pill ok">${esc(orderLabel(o))} · ${hm(o.at)}</span>`;
+  b.onclick=()=>openDetail(o,null); return b;
+}
+function renderPrep(){
+  $("nPrep").textContent=S.orders.length ? plural(S.orders.length,"commande") : "";
+  const box=$("prepList"); box.innerHTML="";
+  if(!S.orders.length){ box.innerHTML=`<div class="list"><div class="empty">Aucune commande posée aujourd'hui.</div></div>`; return; }
+  const l=document.createElement("div"); l.className="list"; S.orders.slice(0,60).forEach(o=>l.appendChild(orderRow(o))); box.appendChild(l);
+}
+
+/* ================= Photos des bons → Google Drive ================= */
+// File d'attente sur le téléphone (IndexedDB) : la photo y reste tant qu'elle n'est pas dans Drive.
+const PQ={db:null,
+  open(){ if(this.db) return Promise.resolve(this.db); return new Promise((res,rej)=>{ let r; try{ r=indexedDB.open("prep-photos",1); }catch(e){ rej(e); return; }
+    r.onupgradeneeded=()=>{ if(!r.result.objectStoreNames.contains("q")) r.result.createObjectStore("q",{keyPath:"id"}); };
+    r.onsuccess=()=>{ this.db=r.result; res(this.db); }; r.onerror=()=>rej(r.error); r.onblocked=()=>rej(new Error("blocked")); }); },
+  async run(mode,fn){ const db=await this.open(); return new Promise((res,rej)=>{ const tx=db.transaction("q",mode); const q=fn(tx.objectStore("q"));
+    tx.oncomplete=()=>res(q?q.result:undefined); tx.onerror=()=>rej(tx.error); tx.onabort=()=>rej(tx.error); }); }
+};
+const memQ=new Map(); let idbOk=!!window.indexedDB, idbWarned=false;
+function idbFail(){ idbOk=false; if(!idbWarned){ idbWarned=true; toast("Attention : ce navigateur ne garde pas les photos en attente. Laisse l'appli ouverte jusqu'à l'envoi.",6000); } }
+async function qAll(){ let a=[]; if(idbOk){ try{ a=await PQ.run("readonly",s=>s.getAll())||[]; }catch(e){ idbFail(); } } return [...a, ...[...memQ.values()].filter(m=>!a.some(x=>x.id===m.id))]; }
+async function qGet(id){ if(memQ.has(id)) return memQ.get(id); if(idbOk){ try{ return await PQ.run("readonly",s=>s.get(id)); }catch(e){ idbFail(); } } return null; }
+async function qPut(j){ if(idbOk){ try{ await PQ.run("readwrite",s=>s.put(j)); memQ.delete(j.id); return; }catch(e){ idbFail(); } } memQ.set(j.id,j); }
+async function qDel(id){ memQ.delete(id); if(idbOk){ try{ await PQ.run("readwrite",s=>s.delete(id)); }catch(e){} } }
+
+const driveUrl = () => (S.settings && S.settings.drive_url) || "";
+async function gsPost(url, body){
+  let r; try{ r=await fetch(url,{method:"POST",body:JSON.stringify({...body, user:me.user, pass:me.pass})}); }
+  catch(e){ const x=new Error("NET"); x.net=true; throw x; }
+  let j=null; try{ j=await r.json(); }catch(e){}
+  if(!j){ const x=new Error("Le script Google ne répond pas comme prévu."); x.bad=true; throw x; }
+  if(!j.ok) throw new Error(j.error||"Erreur du script Google");
+  return j;
+}
+function drive(body){ const u=driveUrl(); if(!u){ const x=new Error("Google Drive n'est pas encore relié."); x.nodrive=true; return Promise.reject(x); } return gsPost(u,body); }
+function fmtFull(d){ return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+// Nom et description du fichier dans Drive (le dossier du tour est déjà dans le chemin)
+function driveMeta(o){
+  const pi=placeInfo(o.tour,o.cells), d=new Date(o.at||Date.now());
+  const name=`${pad(d.getHours())}h${pad(d.getMinutes())} ${o.client_name} (place ${pi.text})`;
+  const info=[`Client : ${o.client_name}`, o.code?`N° client : ${o.code}`:"", `Tour : ${o.tour}`, `Emplacement : ${pi.text}`, o.by?`Préparé par : ${o.by}`:"", `Scanné le : ${fmtFull(d)}`].filter(Boolean).join("\n");
+  return {name, info};
+}
+// La commande a changé de tour : sa photo va dans le dossier du nouveau tour
+function driveRefile(o){
+  if(!o || !o.photo_id || !driveUrl()) return;
+  const m=driveMeta(o);
+  drive({action:"move", fileId:o.photo_id, day:o.day||todayIso(), tour:o.tour, name:m.name, info:m.info}).catch(()=>{});
+}
+let pumping=false, pumpAgain=false;
+async function pump(){
+  if(pumping){ pumpAgain=true; return; }
+  if(!me || !synced || !canPrep()){ updateQueueUI(); return; }
+  pumping=true; pumpAgain=false; let changed=false;
+  try{
+    const jobs=(await qAll()).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+    for(const j of jobs){
+      if(!driveUrl() || !navigator.onLine || !me) break;
+      if(j.next && j.next>Date.now()) continue;
+      const o=S.orders.find(x=>x.id===j.id);
+      const tour=o?o.tour:j.tour, cells=o?o.cells:j.cells, client=o?o.client_name:j.client, code=o?o.code:j.code;
+      try{
+        const {name, info}=driveMeta({tour, cells, client_name:client, code, by:j.by, at:j.at});
+        const r=await drive({action:"save", id:j.id, day:j.day, tour, name, info, b64:j.b64});
+        const st=await rpc("pr_set_photo",{...cred(), p_id:j.id, p_photo_id:r.fileId});
+        if(st!=="ok") drive({action:"trash", fileId:r.fileId}).catch(()=>{});   // commande supprimée entre-temps, ou photo déjà envoyée
+        await qDel(j.id); changed=true;
+        if(o && st==="ok"){ o.photo_id=r.fileId; o.pending=false; o.legacy=false; }
+      }catch(e){
+        j.tries=(j.tries||0)+1; j.next=Date.now()+Math.min(600000, 15000*Math.pow(2,Math.min(j.tries,6))); j.err=String(e.message||e);
+        await qPut(j);
+        if(e.net || e.nodrive) break;
+      }
+    }
+  }catch(e){}
+  pumping=false; updateQueueUI();
+  if(changed){ renderAll(true); if(!legacyDone) setTimeout(migrateLegacy,1500); }
+  if(pumpAgain) setTimeout(pump,50);
+}
+// Anciennes photos gardées dans Supabase (avant Drive) : envoyées une fois vers Drive, puis effacées de Supabase
+let legacyDone=false, legacyAt=0;
+async function migrateLegacy(){
+  if(!me || !canPrep() || legacyDone || !driveUrl() || !navigator.onLine || Date.now()-legacyAt<20000) return;
+  legacyAt=Date.now();
+  try{
+    const rows=await rpc("pr_legacy_claim",cred());
+    if(!rows || !rows.length){ legacyDone=true; return; }
+    for(const r of rows){ const b64=String(r.photo||"").split(",")[1]; if(!b64) continue;
+      await qPut({id:r.id, day:r.day, at:r.created_at, client:r.client_name, code:r.code||"", tour:r.tour, cells:r.cells||[], by:r.by_user||"", b64, tries:0}); }
+    legacyAt=0; pump();
+  }catch(e){}
+}
+async function updateQueueUI(){
+  let n=0; try{ n=(await qAll()).length; }catch(e){}
+  const bar=$("qBar"); bar.hidden=!n;
+  if(n){ const why=!driveUrl() ? "Google Drive n'est pas encore relié : l'admin doit le relier (Admin → Drive). Les photos restent sur ce téléphone en attendant."
+        : !navigator.onLine ? "Pas de réseau : elles partiront dès qu'il revient." : "Envoi en cours…";
+    $("qTxt").innerHTML=`<b>${plural(n,"photo")} de bon${n>1?"s":""} pas encore dans Google Drive</b><br>${esc(why)}`;
+    $("qGo").hidden=!driveUrl(); }
+  $("dQueue").textContent = n ? `Sur cet appareil : ${plural(n,"photo")} en attente d'envoi vers Drive.` : "Sur cet appareil : aucune photo en attente.";
+  $("dPush").hidden=!n;
+}
+async function pushNow(){ (await qAll()).forEach(j=>{ j.next=0; qPut(j); }); setTimeout(pump,100); toast("Envoi relancé",1500); }
+$("qGo").onclick=pushNow; $("dPush").onclick=pushNow;
+async function loadPhoto(o){
+  if(photoCache[o.id]) return photoCache[o.id];
+  const j=await qGet(o.id).catch(()=>null); if(j) return "data:image/jpeg;base64,"+j.b64;
+  if(o.photo_id){ const r=await drive({action:"get", fileId:o.photo_id}); return photoCache[o.id]="data:"+(r.mime||"image/jpeg")+";base64,"+r.b64; }
+  if(o.legacy){ const p=await rpc("pr_photo",{...cred(), p_id:o.id}); if(p) return photoCache[o.id]=p; }
+  return null;
+}
+
+/* ================= Choisir un client / un tour ================= */
+function matchQ(name, code, q){
+  const nq=norm(q), dig=q.replace(/\D/g,"");
+  if(nq && !/^\d+$/.test(nq)){ const n=norm(name); if(n.includes(nq) || n.split(" ").some(w=>w.startsWith(nq))) return true; }
+  if(dig.length>=2 && code && code.replace(/\D/g,"").includes(dig)) return true;
+  return false;
+}
+function openPick(q){ $("pq").value=q||""; renderPick(); openSheet("pick"); setTimeout(()=>$("pq").focus(),80); }
+function renderPick(){
+  const q=$("pq").value.trim(), box=$("pkList"); box.innerHTML="";
+  const list=(q?S.clients.filter(c=>matchQ(c.name,c.code,q)):S.clients).slice(0,80);
+  list.forEach(c=>{ const t=tourOf(c.tour), b=document.createElement("button"); b.className="it";
+    b.innerHTML=`<span class="bar" style="background:${esc(t.color)}"></span><span class="tx"><span class="n">${esc(c.name)}</span><span class="s">${esc([c.code, "Tour "+t.name].filter(Boolean).join(" · "))}</span></span>`;
+    b.onclick=()=>{ setClient(c,{conf:"ok"}); history.back(); }; box.appendChild(b); });
+  if(!list.length) box.innerHTML=`<div class="empty">${q?"Aucun client trouvé.":"Pas encore de clients : l'admin peut les ajouter."}</div>`;
+  const nb=$("pkNew"); nb.hidden=!q || /^\d+$/.test(q); nb.textContent=`Nouveau client : « ${titleCase(q)} »`;
+}
+$("pq").oninput=renderPick;
+$("pkNew").onclick=()=>{ const q=titleCase($("pq").value); setClient(null,{conf:"unknown", guess:q, alts:[]}); history.back(); };
+$("pkBack").onclick=()=>history.back();
+let tpCb=null;
+function openTourPick(title, note, current, cb){
+  tpCb=cb; $("tpTitle").textContent=title; $("tpNote").textContent=note||""; const box=$("tpTiles"); box.innerHTML="";
+  activeTours().forEach(t=>{ const b=document.createElement("button"); b.className="tile h"+(t.name===current?" cur":""); b.style.background=t.color; b.style.color=inkFor(t.color); b.textContent=t.name;
+    b.onclick=()=>{ const f=tpCb; tpCb=null; history.back(); if(f) f(t.name); }; box.appendChild(b); });
+  openSheet("tpick");
+}
+$("tpBack").onclick=()=>history.back();
+
+/* ================= Détail (chauffeur) ================= */
+function openDetail(o, c){ dt={o,c}; $("dtPhoto").dataset.for=""; renderDetail(); if($("detail").hidden) openSheet("detail"); }
+function renderDetail(){
+  if(!dt) return; let {o,c}=dt;
+  if(o){ o=S.orders.find(x=>x.id===o.id)||o; dt.o=o; }
+  const t=tourOf(o?o.tour:c.tour), top=$("dtTop");
+  top.style.background=t.color; top.style.color=inkFor(t.color);
+  $("dtKick").textContent=o ? "Commande prête" : "Pas scannée aujourd'hui";
+  $("dtTour").textContent=t.name;
+  const lab=o?orderLabel(o):"";
+  $("dtSlot").innerHTML=o ? `Emplacement<b${lab.length>8?' class="long"':""}>${esc(lab)}</b>` : "Le préparateur n'a pas encore scanné ce bon.";
+  $("dtName").textContent=o?o.client_name:c.name;
+  $("dtCode").textContent=(o?o.code:c.code)||"";
+  $("dtMeta").textContent=o ? [`Posée à ${hm(o.at)}${o.by?" par "+o.by:""}`, o.places>1?o.places+" places":""].filter(Boolean).join(" · ") : `Tour habituel : ${c.tour}`;
+  $("dtMap").innerHTML=mapSvg({tour:t.name, cells:o?o.cells:[], skip:o?o.id:null});
+  // photo du bon
+  const pb=$("dtPhotoBox"), img=$("dtPhoto"), pm=$("dtPhotoMsg"), dl=$("dtDrive");
+  const has=o && (o.photo_id || o.legacy || o.pending || photoCache[o.id]);
+  pb.hidden=!has; dl.hidden=!(o && o.photo_id && isAdmin());
+  if(o && o.photo_id) dl.href="https://drive.google.com/file/d/"+encodeURIComponent(o.photo_id)+"/view";
+  if(has && !(img.dataset.for===o.id && img.getAttribute("src"))){
+    const id=o.id; img.hidden=true; img.removeAttribute("src"); img.dataset.for=""; pm.textContent="Chargement de la photo…";
+    loadPhoto(o).then(src=>{ if(!dt || !dt.o || dt.o.id!==id) return;
+        if(src){ img.src=src; img.hidden=false; img.dataset.for=id; pm.textContent=""; }
+        else pm.textContent=`Photo pas encore arrivée dans Google Drive : elle est sur le téléphone de ${o.by||"celui qui l'a prise"}.`; })
+      .catch(e=>{ if(!dt || !dt.o || dt.o.id!==id) return;
+        pm.textContent=e.nodrive?"Google Drive n'est pas encore relié : photo pas disponible.":e.net?"Pas de réseau : photo pas chargée.":"Photo impossible à charger ("+e.message+")."; });
+  }
+  const a=$("dtActs"); a.innerHTML="";
+  if(o && canPrep()){
+    const mv=document.createElement("button"); mv.className="btn"; mv.innerHTML=`${ico("i-swap")}Changer de tour`;
+    mv.onclick=()=>openTourPick("Déplacer la commande", "Elle recevra une nouvelle place dans ce tour. Pense à la déplacer pour de vrai.", o.tour, async n=>{
+      if(n===o.tour) return;
+      try{ const r=fixOrder(await rpc("pr_move_order",{...cred(), p_id:o.id, p_tour:n})); Object.assign(o,{tour:r.tour, slot:r.slot, cells:r.cells});
+        driveRefile(o); toast(`Déplacée : ${r.tour} ${orderLabel(o)}`,4000); renderDetail(); renderAll(true); }catch(e){ toast(errMsg(e)); } });
+    const del=document.createElement("button"); del.className="btn bad"; del.innerHTML=`${ico("i-trash")}Supprimer cette commande`;
+    del.onclick=async()=>{ if(!confirm(`Supprimer la commande de ${o.client_name} ?`+(o.photo_id?"\n\nLa photo du bon ira dans la corbeille du Google Drive.":""))) return;
+      try{ await rpc("pr_delete_order",{...cred(), p_id:o.id});
+        qDel(o.id).catch(()=>{}); if(o.photo_id) drive({action:"trash", fileId:o.photo_id}).catch(()=>{});
+        S.orders=S.orders.filter(x=>x.id!==o.id); history.back(); toast("Commande supprimée"); renderAll(true); updateQueueUI(); }catch(e){ toast(errMsg(e)); } };
+    a.append(mv,del);
+  }
+}
+$("dtClose").onclick=()=>history.back();
+$("dtPhoto").onclick=()=>{ if($("dtPhoto").getAttribute("src")) openLb($("dtPhoto").src); };
+function openLb(src){ $("lbImg").src=src; openSheet("lb"); }
+$("lbClose").onclick=()=>history.back();
+
+/* ================= Chauffeur ================= */
+function clientRows(c){
+  const os=ordersOfClient(c);
+  if(os.length) return os.map(o=>orderRow(o,{who:false}));
+  const t=tourOf(c.tour), b=document.createElement("button"); b.className="it";
+  b.innerHTML=`<span class="bar" style="background:${esc(t.color)};opacity:.35"></span><span class="tx"><span class="n">${esc(c.name)}</span><span class="s">${esc([t.name, c.code].filter(Boolean).join(" · "))}</span></span><span class="pill">Pas scannée</span>`;
+  b.onclick=()=>openDetail(null,c); return [b];
+}
+function renderDrv(){
+  const chips=$("tourChips"); chips.innerHTML="";
+  if(drvTour && !activeTours().some(t=>t.name===drvTour)) drvTour=null;
+  const mk=(name,label,color)=>{ const b=document.createElement("button"); b.className="chip"+(drvTour===name?" on":"");
+    b.innerHTML=(color?`<i style="background:${esc(color)}"></i>`:"")+esc(label);
+    b.onclick=()=>{ drvTour=name; lsSet("pr_drv_tour",name); renderDrv(); }; chips.appendChild(b); };
+  mk(null,"Tous",null); activeTours().forEach(t=>mk(t.name,t.name,t.color));
+  const q=$("q").value.trim(), box=$("drvBody"); box.innerHTML=""; $("qClr").hidden=!q;
+  const list=document.createElement("div"); list.className="list";
+  if(q){
+    const rows=[], seen=new Set();
+    S.clients.filter(c=>matchQ(c.name,c.code,q)).forEach(c=>{ ordersOfClient(c).forEach(o=>seen.add(o.id)); rows.push(...clientRows(c)); });
+    S.orders.filter(o=>!seen.has(o.id) && matchQ(o.client_name,o.code,q)).forEach(o=>rows.push(orderRow(o,{who:false})));
+    box.insertAdjacentHTML("beforeend",`<div class="sec-t">Résultats <small>${rows.length}</small></div>`);
+    if(rows.length) rows.forEach(r=>list.appendChild(r)); else list.innerHTML=`<div class="empty">Aucun client trouvé pour « ${esc(q)} ».</div>`;
+    box.appendChild(list); return;
+  }
+  if(drvTour){
+    const t=tourOf(drvTour), cl=S.clients.filter(c=>c.tour===drvTour);
+    const ready=cl.filter(c=>ordersOfClient(c).length), wait=cl.filter(c=>!ordersOfClient(c).length);
+    const extra=ordersOfTour(drvTour).filter(o=>!cl.some(c=>o.client_id ? o.client_id===c.id : norm(c.name)===norm(o.client_name)));
+    const nReady=ready.length+extra.length, nAll=cl.length+extra.length, pct=nAll?Math.round(100*nReady/nAll):0;
+    box.insertAdjacentHTML("beforeend",`<div class="sum"><div class="big h" style="color:${esc(t.color)}">${nReady}/${nAll}</div><div class="tx"><b>${esc(t.name)} : ${plural(nReady,"commande")} prête${nReady>1?"s":""}</b><div class="prog"><i style="width:${pct}%"></i></div></div></div>`);
+    if(wait.length){ box.insertAdjacentHTML("beforeend",`<div class="sec-t">Pas encore scannées <small>${wait.length}</small></div>`);
+      const l=document.createElement("div"); l.className="list"; wait.forEach(c=>clientRows(c).forEach(r=>l.appendChild(r))); box.appendChild(l); }
+    box.insertAdjacentHTML("beforeend",`<div class="sec-t">Prêtes <small>${nReady}</small></div>`);
+    const rows=[]; ready.forEach(c=>rows.push(...clientRows(c))); extra.forEach(o=>rows.push(orderRow(o,{who:false})));
+    if(rows.length) rows.forEach(r=>list.appendChild(r)); else list.innerHTML=`<div class="empty">Rien de scanné pour ce tour aujourd'hui.</div>`;
+    box.appendChild(list); return;
+  }
+  box.insertAdjacentHTML("beforeend",`<div class="sec-t">Tours aujourd'hui</div>`);
+  const g=document.createElement("div"); g.className="tgrid";
+  activeTours().forEach(t=>{ const n=ordersOfTour(t.name).length, nc=S.clients.filter(c=>c.tour===t.name).length;
+    if(t.name===UNK && !n) return;
+    const b=document.createElement("button"); b.className="tcard"; b.style.setProperty("--c",t.color);
+    b.innerHTML=`<b>${esc(t.name)}</b><span>${n} prête${n>1?"s":""}${nc?" / "+plural(nc,"client"):""}</span><div class="prog"><i style="width:${nc?Math.min(100,Math.round(100*n/nc)):(n?100:0)}%"></i></div>`;
+    b.onclick=()=>{ drvTour=t.name; lsSet("pr_drv_tour",t.name); renderDrv(); window.scrollTo({top:0}); }; g.appendChild(b); });
+  box.appendChild(g);
+  box.insertAdjacentHTML("beforeend",`<div class="sec-t">Tous les bons du jour <small>${S.orders.length}</small></div>`);
+  if(S.orders.length) S.orders.forEach(o=>list.appendChild(orderRow(o))); else list.innerHTML=`<div class="empty">Aucun bon scanné aujourd'hui.</div>`;
+  box.appendChild(list);
+}
+$("q").oninput=renderDrv;
+$("qClr").onclick=()=>{ $("q").value=""; renderDrv(); $("q").focus(); };
+
+/* ================= Admin ================= */
+const isEditing = root => { const a=document.activeElement; return !!(a && root.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)); };
+function tourOptions(sel, val, placeholder){
+  sel.innerHTML=(placeholder?`<option value="">Choisir le tour…</option>`:"")+activeTours().map(t=>`<option${t.name===val?" selected":""}>${esc(t.name)}</option>`).join("");
+  if(!placeholder) sel.value=activeTours().some(t=>t.name===val)?val:UNK;
+}
+function unknownGroups(){
+  const m=new Map();
+  for(const o of S.orders){ if(o.client_id) continue; if(S.clients.some(c=>norm(c.name)===norm(o.client_name))) continue;
+    const k=norm(o.client_name); if(!m.has(k)) m.set(k,{name:o.client_name, code:o.code, orders:[]}); m.get(k).orders.push(o); }
+  return [...m.values()];
+}
+function renderAdm(){
+  if(!me || !isAdmin()) return;
+  const nU=unknownGroups().length; $("unkN").hidden=!nU; $("unkN").textContent=nU; $("admN").hidden=!nU; $("admN").textContent=nU;
+  if(isEditing($("v-adm"))){ admPending=true; return; }
+  document.querySelectorAll("#seg button").forEach(b=>b.classList.toggle("on",b.dataset.a===adminTab));
+  ["cli","unk","plan","set"].forEach(k=>$("a-"+k).hidden=adminTab!==k);
+  if(adminTab==="cli") renderAdmClients(); else if(adminTab==="unk") renderAdmUnknown(); else if(adminTab==="plan") renderAdmPlan(); else renderAdmSet();
+}
+$("v-adm").addEventListener("focusout",()=>setTimeout(()=>{ if(admPending && !isEditing($("v-adm"))){ admPending=false; renderAdm(); } },60));
+document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{ adminTab=b.dataset.a; planSel=null; planDraft=null; renderAdm(); });
+
+function renderAdmClients(){
+  const q=$("acq").value.trim(), box=$("cliList"); box.innerHTML="";
+  const list=S.clients.filter(c=>!q || matchQ(c.name,c.code,q));
+  $("nCli").textContent=S.clients.length;
+  if(!list.length){ box.innerHTML=`<div class="empty">${q?"Aucun client trouvé.":"Aucun client. Ajoute-les avec le bouton ci-dessus."}</div>`; return; }
+  list.forEach(c=>{
+    const t=tourOf(c.tour), row=document.createElement("div"); row.className="arow";
+    row.innerHTML=`<span class="bar" style="background:${esc(t.color)}"></span><div class="tx"><div class="n">${esc(c.name)}</div><div class="s">${esc([c.code||"Sans n° client", (c.places||1)>1?c.places+" places":""].filter(Boolean).join(" · "))}</div></div>`;
+    const sel=document.createElement("select"); tourOptions(sel,c.tour); sel.setAttribute("aria-label","Tour de "+c.name);
+    sel.onchange=async()=>{ try{ await rpc("pr_client_upsert",{...acred(), p_id:c.id, p_name:c.name, p_code:c.code||"", p_tour:sel.value, p_places:c.places||1}); c.tour=sel.value; toast(`${c.name} → ${sel.value}`); sel.blur(); renderAll(true); }catch(e){ toast(errMsg(e)); sel.value=c.tour; } };
+    row.querySelector(".tx").onclick=()=>openClientEdit(c);
+    row.append(sel); box.appendChild(row);
+  });
+}
+$("acq").oninput=renderAdmClients;
+$("cliNew").onclick=()=>openClientEdit(null);
+function openClientEdit(c){
+  ce=c ? {...c, places:c.places||1} : {id:null, name:"", code:"", tour:UNK, places:1};
+  $("ceTitle").textContent=c?"Modifier le client":"Nouveau client";
+  $("ceName").value=ce.name; $("ceCode").value=ce.code||""; tourOptions($("ceTour"), ce.tour);
+  renderCeSize(); $("ceDel").hidden=!c; openSheet("cedit");
+  if(!c) setTimeout(()=>$("ceName").focus(),80);
+}
+function renderCeSize(){ document.querySelectorAll("#ceSize button").forEach(b=>b.classList.toggle("on",+b.dataset.p===ce.places)); }
+document.querySelectorAll("#ceSize button").forEach(b=>b.onclick=()=>{ if(!ce) return; ce.places=+b.dataset.p; renderCeSize(); });
+$("ceBack").onclick=()=>history.back();
+$("ceSave").onclick=async()=>{
+  if(!ce) return; const n=$("ceName").value.trim(); if(!n){ toast("Écris le nom du client."); $("ceName").focus(); return; }
+  if(S.clients.some(c=>c.id!==ce.id && norm(c.name)===norm(n))){ toast("Un client porte déjà ce nom."); return; }
+  const code=$("ceCode").value.replace(/\s/g,"").toUpperCase(), tour=$("ceTour").value||UNK;
+  try{ const id=await rpc("pr_client_upsert",{...acred(), p_id:ce.id, p_name:n, p_code:code, p_tour:tour, p_places:ce.places});
+    const obj={id, name:n, code:code||null, tour, places:ce.places};
+    const i=S.clients.findIndex(c=>c.id===id); if(i>=0) S.clients[i]=obj; else S.clients.push(obj);
+    S.clients.sort((a,b)=>a.name.localeCompare(b.name,"fr"));
+    const wasNew=!ce.id; history.back(); toast(wasNew?`${n} ajouté`:"Client modifié"); renderAll(true);
+  }catch(e){ toast(errMsg(e)); }
+};
+$("ceDel").onclick=async()=>{
+  if(!ce || !ce.id || !confirm(`Supprimer le client ${ce.name} ?`)) return; const id=ce.id;
+  try{ await rpc("pr_client_delete",{...acred(), p_id:id}); S.clients=S.clients.filter(c=>c.id!==id); history.back(); toast("Client supprimé"); renderAll(true); }catch(e){ toast(errMsg(e)); }
+};
+$("impBtn").onclick=async()=>{
+  const rows=[], tn=t=>activeTours().find(x=>norm(x.name)===norm(t));
+  $("impTxt").value.split(/\r?\n/).forEach(line=>{ if(!line.trim()) return;
+    let parts=line.split(/[;\t|]/); if(parts.length===1) parts=line.split(","); parts=parts.map(s=>s.trim()).filter(Boolean); if(!parts.length) return;
+    const r={name:parts[0], code:"", tour:UNK, places:1};
+    parts.slice(1).forEach(p=>{ if(/^BE\s?\d{5,7}$/i.test(p)) r.code=p.replace(/\s/g,"").toUpperCase(); else if(/^[1-8]$/.test(p)) r.places=+p; else if(tn(p)) r.tour=tn(p).name; });
+    rows.push(r); });
+  if(!rows.length){ toast("Colle d'abord une liste."); return; }
+  try{ const n=await rpc("pr_clients_import",{...acred(), p_rows:rows}); $("impTxt").value=""; if(document.activeElement) document.activeElement.blur();
+    toast(`${plural(n,"client")} ajouté${n>1?"s":""}${rows.length-n?" ("+(rows.length-n)+" déjà dans la liste)":""}`,4000); sync(); }catch(e){ toast(errMsg(e)); }
+};
+
+function renderAdmUnknown(){
+  const box=$("unkList"); box.innerHTML=""; const gs=unknownGroups();
+  if(!gs.length){ box.innerHTML=`<div class="empty">Aucun client inconnu aujourd'hui.</div>`; return; }
+  gs.forEach(g=>{
+    const row=document.createElement("div"); row.className="arow"; row.style.flexWrap="wrap";
+    const where=g.orders.map(o=>`${o.tour} ${orderLabel(o)}`).join(", ");
+    row.innerHTML=`<span class="bar" style="background:${esc(tourOf(UNK).color)}"></span><div class="tx" style="cursor:default"><div class="n">${esc(g.name)}</div><div class="s">${esc([g.code, "Posée : "+where].filter(Boolean).join(" · "))}</div></div>`;
+    const sel=document.createElement("select"); tourOptions(sel,"",true); sel.setAttribute("aria-label","Tour de "+g.name);
+    const ok=document.createElement("button"); ok.className="btn pri sm"; ok.textContent="Enregistrer";
+    ok.onclick=async()=>{ if(!sel.value){ toast("Choisis d'abord le tour."); return; }
+      const tour=sel.value;
+      try{ const n=await rpc("pr_assign_unknown",{...acred(), p_name:g.name, p_code:g.code||"", p_tour:tour}); sel.blur();
+        await sync();
+        if(n){ const mv=S.orders.filter(o=>norm(o.client_name)===norm(g.name) && o.tour===tour); mv.forEach(driveRefile); const moved=mv.map(orderLabel);
+          toast(`${g.name} enregistré dans ${tour}. À déplacer de « Autres » vers ${tour} ${moved.join(", ")}.`,7000); }
+        else toast(`${g.name} enregistré dans ${tour}.`); }catch(e){ toast(errMsg(e)); } };
+    const ctl=document.createElement("div"); ctl.style.cssText="display:flex;gap:8px;width:100%;padding-left:16px"; sel.style.maxWidth="none"; sel.style.flex="1"; ctl.append(sel,ok);
+    row.append(ctl); box.appendChild(row);
+  });
+}
+
+/* --- Plan : zones entre les couloirs --- */
+function splitInt(total, weights, min){   // découpe « total » en parts proportionnelles aux poids, chacune ≥ min
+  const n=weights.length; if(!n) return [];
+  min=Math.min(min, Math.floor(total/n));
+  const free=total-min*n, W=weights.reduce((a,b)=>a+b,0)||1;
+  const raw=weights.map(w=>free*w/W), parts=raw.map(r=>Math.floor(r));
+  let left=free-parts.reduce((a,b)=>a+b,0);
+  raw.map((r,i)=>[r-Math.floor(r),i]).sort((a,b)=>(b[0]-a[0])||(a[1]-b[1])).forEach(([,i])=>{ if(left>0){ parts[i]++; left--; } });
+  return parts.map(p=>p+min);
+}
+// Rangées de zones : les bandes entre les couloirs verticaux, sur la hauteur libre (sans passage ni machine)
+function blocksFrom(obst){
+  const blocked=(x,y)=>obst.some(a=>inRect(a,[x,y]));
+  const vert=obst.filter(a=>a.kind!=="machine" && a.gh>a.gw);
+  const used=new Array(FLOOR.w).fill(false);
+  vert.forEach(a=>{ for(let x=a.gx;x<a.gx+a.gw;x++) if(x>=0 && x<FLOOR.w) used[x]=true; });
+  const bl=[]; let x=0;
+  while(x<FLOOR.w){
+    if(used[x]){ x++; continue; }
+    const s0=x; while(x<FLOOR.w && !used[x]) x++;
+    const w=x-s0; let best={y:0,h:0}, run=null;
+    for(let y=0;y<=FLOOR.h;y++){
+      let free=y<FLOOR.h; if(free) for(let k=s0;k<s0+w;k++) if(blocked(k,y)){ free=false; break; }
+      if(free){ if(!run) run={y,h:0}; run.h++; } else if(run){ if(run.h>best.h) best=run; run=null; }
+    }
+    if(best.h) bl.push({x:s0, w, y:best.y, h:best.h});
+  }
+  return bl;
+}
+// Zones dans l'ordre des tours : de haut en bas dans chaque rangée, rangées de gauche à droite.
+// Plus un tour a de clients (et selon sa taille petite/normale/grande), plus sa zone est grande.
+function autoLayout(){
+  const obst=S.aisles.length ? S.aisles.map(a=>({name:a.name, kind:a.kind, gx:a.gx,gy:a.gy,gw:a.gw,gh:a.gh})) : DEF_AISLES.map(a=>({...a}));
+  const blocks=blocksFrom(obst);
+  const list=activeTours().slice().sort((a,b)=>(a.sort-b.sort)||a.name.localeCompare(b.name,"fr"));
+  const out=[]; if(!blocks.length || !list.length) return {tours:out, aisles:obst};
+  const weight=t=>{ const base=t.name===UNK ? 2 : Math.max(2, S.clients.filter(c=>c.tour===t.name).reduce((s,c)=>s+(+c.places||1),0));
+    return base*(SIZE_FACTOR[t.size]||1); };
+  const counts=splitInt(list.length, blocks.map(b=>b.w*b.h), 0);
+  let k=0;
+  blocks.forEach((b,bi)=>{
+    const col=list.slice(k,k+counts[bi]); k+=counts[bi]; if(!col.length) return;
+    const hs=splitInt(b.h, col.map(weight), 2);
+    let y=b.y; col.forEach((t,i)=>{ out.push({name:t.name, color:t.color, gx:b.x, gy:y, gw:b.w, gh:hs[i]}); y+=hs[i]; });
+  });
+  return {tours:out, aisles:obst};
+}
+$("autoBtn").onclick=async()=>{
+  const n=S.orders.length, noA=!S.aisles.length;
+  if(!confirm(`Répartir les zones entre les couloirs, dans l'ordre des tours, selon leur taille et leur nombre de clients ?${noA?"\n\nLe plan aura 3 couloirs, le passage et le tapis roulant.":""}${n?`\n\nLes ${plural(n,"commande")} déjà posée${n>1?"s":""} aujourd'hui ne bougent pas.`:""}`)) return;
+  const L=autoLayout();
+  try{ await rpc("pr_layout_save",{...acred(), p_tours:L.tours, p_aisles:L.aisles});
+    planSel=null; planDraft=null; await sync(); renderAll(true); toast("Zones réparties"); }catch(e){ toast(errMsg(e)); }
+};
+const obstRows = fn => S.aisles.map((a,i)=>fn(a,i)).filter(Boolean).map(a=>({name:a.name, kind:a.kind, gx:a.gx,gy:a.gy,gw:a.gw,gh:a.gh}));
+function renderAdmPlan(){
+  const savedT=S.tours, savedA=S.aisles;
+  if(planDraft && planSel && planSel.kind==="zone") S.tours=S.tours.map(t=>t.name===planDraft.name?planDraft:t);
+  if(planDraft && planSel && planSel.kind==="aisle") S.aisles=S.aisles.map((a,i)=>i===planSel.i?planDraft:a);
+  $("planMap").innerHTML=mapSvg({sel:planSel, click:true});
+  S.tours=savedT; S.aisles=savedA;
+  $("planMap").querySelectorAll("[data-z]").forEach(g=>g.onclick=()=>{ planSel={kind:"zone", name:g.getAttribute("data-z")}; planDraft={...tourOf(planSel.name)}; renderAdmPlan(); });
+  $("planMap").querySelectorAll("[data-a]").forEach(g=>g.onclick=()=>{ const i=+g.getAttribute("data-a"); planSel={kind:"aisle", i}; planDraft={...S.aisles[i]}; renderAdmPlan(); });
+  const ed=$("planEd");
+  if(!planSel || !planDraft){
+    ed.innerHTML=`<p class="note" style="margin:10px 2px">Touche une zone, un couloir ou le tapis roulant sur le plan pour le modifier.</p><button class="btn full" id="addAisle">${ico("i-plus")}Ajouter un couloir</button>`;
+    $("addAisle").onclick=async()=>{ const rows=[...obstRows(a=>a), {name:"Couloir "+(walkways().length+1), kind:"aisle", gx:9, gy:0, gw:2, gh:16}];
+      try{ await rpc("pr_layout_save",{...acred(), p_tours:null, p_aisles:rows}); await sync(); planSel={kind:"aisle", i:rows.length-1}; planDraft={...S.aisles[rows.length-1]}; renderAll(true); toast("Couloir ajouté : place-le avec les boutons + et −"); }catch(e){ toast(errMsg(e)); } };
+  } else {
+    const d=planDraft, isZ=planSel.kind==="zone", mach=!isZ && d.kind==="machine";
+    const overZ=activeTours().filter(t=>(!isZ || t.name!==d.name) && t.gx<d.gx+d.gw && d.gx<t.gx+t.gw && t.gy<d.gy+d.gh && d.gy<t.gy+t.gh).map(t=>t.name);
+    const overA=isZ ? S.aisles.filter(a=>a.gx<d.gx+d.gw && d.gx<a.gx+a.gw && a.gy<d.gy+d.gh && d.gy<a.gy+a.gh).length : 0;
+    const nCells=isZ ? zoneCells(d).list.length : d.gw*d.gh;
+    const warn = isZ ? [overZ.length?"Chevauche : "+overZ.join(", ")+".":"", overA?"Passe sur un couloir ou le tapis : ces cases ne seront pas utilisées.":""].filter(Boolean).join(" ")
+                     : overZ.length ? "Passe sur : "+overZ.join(", ")+". Ces cases ne seront plus utilisées." : "";
+    const title=isZ?d.name:(d.name||(mach?"Machine":"Couloir"));
+    const info=isZ?plural(nCells,"place"):mach?`${(d.gw/2).toLocaleString("fr-BE")} m × ${(d.gh/2).toLocaleString("fr-BE")} m`:`${(Math.min(d.gw,d.gh)/2).toLocaleString("fr-BE")} m de large`;
+    ed.innerHTML=`<div class="form"><div style="display:flex;align-items:center;gap:12px">${isZ?`<input type="color" id="pdCol" value="${esc(d.color)}" aria-label="Couleur">`:""}<h3 style="flex:1;font-size:1.2rem">${esc(title)}</h3><span class="note">${info}</span></div>
+      <div class="steps">${[["gx","Gauche ↔",0,FLOOR.w-d.gw],["gy","Haut ↕",0,FLOOR.h-d.gh],["gw","Largeur",1,FLOOR.w-d.gx],["gh","Hauteur",1,FLOOR.h-d.gy]].map(([k,l,mn,mx])=>
+        `<div class="step"><div class="lbl">${l}</div><div class="ctl"><button data-k="${k}" data-d="-1" data-mn="${mn}" data-mx="${mx}" aria-label="${l} moins">−</button><output>${d[k]}</output><button data-k="${k}" data-d="1" data-mn="${mn}" data-mx="${mx}" aria-label="${l} plus">+</button></div><small>${(d[k]/2).toLocaleString("fr-BE")} m</small></div>`).join("")}</div>
+      ${warn?`<div class="warn bad">${ico("i-alert")}<div>${esc(warn)}</div></div>`:""}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" id="pdCancel">Annuler</button><button class="btn pri" id="pdSave">Enregistrer</button></div>
+      ${isZ?"":`<button class="btn bad" id="pdDel">${ico("i-trash")}Supprimer ${mach?"cette machine":"ce couloir"}</button>`}</div>`;
+    ed.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ const k=b.dataset.k; d[k]=Math.max(+b.dataset.mn, Math.min(+b.dataset.mx, d[k]+(+b.dataset.d))); renderAdmPlan(); });
+    if(isZ){ $("pdCol").oninput=e=>{ d.color=e.target.value; }; $("pdCol").onchange=e=>{ d.color=e.target.value; e.target.blur(); renderAdmPlan(); }; }
+    $("pdCancel").onclick=()=>{ planSel=null; planDraft=null; renderAdmPlan(); };
+    $("pdSave").onclick=async()=>{ try{
+        if(isZ) await rpc("pr_layout_save",{...acred(), p_tours:[{name:d.name, color:d.color, gx:d.gx, gy:d.gy, gw:d.gw, gh:d.gh}], p_aisles:null});
+        else await rpc("pr_layout_save",{...acred(), p_tours:null, p_aisles:obstRows((a,i)=>i===planSel.i?d:a)});
+        planSel=null; planDraft=null; await sync(); renderAll(true); toast(`${title} : enregistré`); }catch(e){ toast(errMsg(e)); } };
+    if(!isZ) $("pdDel").onclick=async()=>{ if(!confirm(`Supprimer « ${title} » du plan ?`)) return; try{
+        await rpc("pr_layout_save",{...acred(), p_tours:null, p_aisles:obstRows((a,i)=>i===planSel.i?null:a)});
+        planSel=null; planDraft=null; await sync(); renderAll(true); toast("Supprimé du plan"); }catch(e){ toast(errMsg(e)); } };
+  }
+  renderTourList();
+}
+// Liste des tours : ordre (↑ ↓), taille de la zone, activer / désactiver
+function renderTourList(){
+  const tl=$("tourList"); tl.innerHTML=""; $("nTours").textContent=plural(activeTours().filter(t=>t.name!==UNK).length,"tour");
+  const act=activeTours().slice().sort((a,b)=>(a.sort-b.sort)||a.name.localeCompare(b.name,"fr"));
+  const off=S.tours.filter(t=>t.active===false);
+  const move=async(i,dir)=>{ const arr=act.map(t=>t.name), j=i+dir; if(j<0||j>=arr.length) return; [arr[i],arr[j]]=[arr[j],arr[i]];
+    try{ await rpc("pr_tour_order",{...acred(), p_names:[...arr, ...off.map(t=>t.name)]}); await sync(); renderAll(true); }catch(e){ toast(errMsg(e)); } };
+  [...act, ...off].forEach(t=>{
+    const on=t.active!==false, i=act.indexOf(t), nc=S.clients.filter(c=>c.tour===t.name).length, no=ordersOfTour(t.name).length;
+    const row=document.createElement("div"); row.className="trow";
+    row.innerHTML=`<div class="top"><span class="bar" style="background:${esc(t.color)};opacity:${on?1:.3};min-height:36px"></span><div class="tx" style="flex:1"><div class="n">${on?(i+1)+". ":""}${esc(t.name)}${on?"":" (désactivé)"}</div><div class="s">${esc(plural(nc,"client")+" · "+plural(no,"commande")+" aujourd'hui")}</div></div></div>`;
+    const top=row.querySelector(".top");
+    if(on){ const ud=document.createElement("div"); ud.className="updn";
+      const up=document.createElement("button"); up.textContent="↑"; up.disabled=i===0; up.setAttribute("aria-label",`Monter ${t.name}`); up.onclick=()=>move(i,-1);
+      const dn=document.createElement("button"); dn.textContent="↓"; dn.disabled=i===act.length-1; dn.setAttribute("aria-label",`Descendre ${t.name}`); dn.onclick=()=>move(i,1);
+      ud.append(up,dn); top.appendChild(ud); }
+    const bot=document.createElement("div"); bot.className="bot";
+    if(on){ const sg=document.createElement("div"); sg.className="seg";
+      [1,2,3].forEach(z=>{ const b=document.createElement("button"); b.textContent=SIZE_NAMES[z]; b.className=(t.size||2)===z?"on":"";
+        b.onclick=async()=>{ if((t.size||2)===z) return; try{ await rpc("pr_tour_size",{...acred(), p_name:t.name, p_size:z}); t.size=z; renderTourList(); toast(`${t.name} : zone ${SIZE_NAMES[z].toLowerCase()}. Touche « Répartir les zones » pour l'appliquer.`,4500); }catch(e){ toast(errMsg(e)); } };
+        sg.appendChild(b); });
+      bot.appendChild(sg); }
+    if(t.name!==UNK){ const b=document.createElement("button"); b.className="btn sm"+(on?" bad":""); b.textContent=on?"Désactiver":"Réactiver";
+      b.onclick=async()=>{
+        if(on && !confirm(`Désactiver le tour ${t.name} ?`+(nc?`\n\nSes ${plural(nc,"client")} passeront dans « Autres ».`:""))) return;
+        try{ await rpc("pr_tour_set_active",{...acred(), p_name:t.name, p_active:!on}); toast(on?`${t.name} désactivé`:`${t.name} réactivé. Pense à « Répartir les zones ».`,4000); await sync(); renderAll(true); }catch(e){ toast(errMsg(e),4000); } };
+      bot.appendChild(b); }
+    if(bot.childNodes.length) row.appendChild(bot);
+    tl.appendChild(row);
+  });
+}
+$("ntAdd").onclick=async()=>{
+  const n=$("ntName").value.trim(); if(!n){ toast("Écris le nom du tour."); $("ntName").focus(); return; }
+  try{ await rpc("pr_tour_add",{...acred(), p_name:n, p_color:$("ntCol").value}); $("ntName").value=""; if(document.activeElement) document.activeElement.blur();
+    await sync(); renderAll(true); toast(`Tour ${n} ajouté à la fin. Touche « Répartir les zones » pour lui faire de la place.`,5000); }catch(e){ toast(errMsg(e)); }
+};
+
+/* --- Réglages : équipe + Google Drive --- */
+let accounts=null, accBusy=false;
+async function loadAccounts(){ if(accBusy) return; accBusy=true; try{ accounts=await rpc("pr_accounts",acred()); }catch(e){ accounts=accounts||[]; } accBusy=false; renderAccounts(); }
+function renderAccounts(){
+  const box=$("accList"); box.innerHTML="";
+  if(!accounts){ box.innerHTML=`<div class="empty">Chargement…</div>`; return; }
+  $("nAcc").textContent=plural(accounts.length,"compte");
+  accounts.forEach(a=>{
+    const row=document.createElement("div"); row.className="arow";
+    row.innerHTML=`<div class="av" style="width:30px;height:30px;font-size:.8rem">${esc((a.user||"?").charAt(0))}</div><div class="tx" style="cursor:default"><div class="n">${esc(a.user)}</div><div class="s">${a.role==="admin"?"Admin : tout":a.role==="preparer"?"Prépare et voit les bons":"Voit les bons (lecture seule)"}</div></div>`;
+    if(a.role!=="admin"){ const sg=document.createElement("div"); sg.className="seg";
+      [["preparer","Préparateur"],["driver","Chauffeur"]].forEach(([r,l])=>{ const b=document.createElement("button"); b.textContent=l; b.className=a.role===r?"on":"";
+        b.onclick=async()=>{ if(a.role===r) return; try{ await rpc("pr_role_set",{...acred(), p_username:a.user, p_role:r}); a.role=r; renderAccounts(); toast(`${a.user} : ${l.toLowerCase()}`); }catch(e){ toast(errMsg(e)); } };
+        sg.appendChild(b); });
+      row.appendChild(sg); }
+    box.appendChild(row);
+  });
+}
+let naRole="preparer";
+document.querySelectorAll("#naRole button").forEach(b=>b.onclick=()=>{ naRole=b.dataset.r; document.querySelectorAll("#naRole button").forEach(x=>x.classList.toggle("on",x===b)); });
+$("naAdd").onclick=async()=>{
+  const u=$("naUser").value.trim(), p=$("naPass").value;
+  if(!u || !p){ toast("Écris le nom et le mot de passe."); return; }
+  try{ await rpc("pr_account_add",{...acred(), p_username:u, p_password:p, p_role:naRole}); $("naUser").value=""; $("naPass").value=""; if(document.activeElement) document.activeElement.blur();
+    toast(`Compte ${u} ajouté`); loadAccounts(); }catch(e){ toast(errMsg(e)); }
+};
+let gsCode=null;
+function loadGsCode(){ if(gsCode) return; fetch("drive-script.gs",{cache:"no-store"}).then(r=>r.ok?r.text():null).then(t=>{ if(t && /function doPost/.test(t)) gsCode=t; }).catch(()=>{}); }
+function renderAdmSet(){
+  loadGsCode(); if(!accounts) loadAccounts(); else renderAccounts();
+  const u=driveUrl(), f=S.settings.drive_folder;
+  $("dState").innerHTML = u
+    ? `<div class="okline">${ico("i-check")}<div>Google Drive relié. Chaque photo de bon va dans <b>Livraison</b> → un dossier par jour (aujourd'hui : <b>${esc(todayIso())}</b>) → un dossier par tour.</div></div>${f?`<a class="btn" href="${esc(f)}" target="_blank" rel="noopener">${ico("i-folder")}Ouvrir le dossier Livraison</a>`:""}`
+    : `<div class="warn" style="margin-top:0">${ico("i-alert")}<div>Google Drive pas encore relié. En attendant, les photos restent sur les téléphones qui les ont prises ; elles partiront toutes seules dès que Drive sera relié.</div></div>`;
+  if(document.activeElement!==$("dUrl")) $("dUrl").value=u;
+  if(!u) $("dHow").open=true;
+  updateQueueUI();
+}
+$("dSave").onclick=async()=>{
+  const u=$("dUrl").value.trim(), msg=t=>{ $("dMsg").textContent=t; }, b=$("dSave");
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){ msg("Colle l'adresse complète : elle commence par https://script.google.com/macros/s/ et finit par /exec."); return; }
+  b.disabled=true; msg("Test en cours…");
+  try{
+    const r=await gsPost(u,{action:"ping"});
+    await rpc("pr_setting_set",{...acred(), p_key:"drive_url", p_value:u});
+    if(r.folder) await rpc("pr_setting_set",{...acred(), p_key:"drive_folder", p_value:r.folder});
+    S.settings={...S.settings, drive_url:u, drive_folder:r.folder||S.settings.drive_folder};
+    msg(""); toast("Google Drive relié ✔"); legacyDone=false; legacyAt=0; if(document.activeElement) document.activeElement.blur();
+    renderAll(true); pump(); migrateLegacy();
+  }catch(e){
+    msg(!navigator.onLine ? "Pas de réseau." : /Accès refusé/.test(e.message) ? "Le script refuse ton compte : vérifie que le code collé est le bon."
+      : "Le script ne répond pas. Vérifie : déploiement en « Application Web », Qui a accès : « Tout le monde », et l'URL de l'application Web (pas celle de l'éditeur).");
+  }
+  b.disabled=false;
+};
+$("dCopy").onclick=async()=>{
+  if(!gsCode){ loadGsCode(); toast("Code pas encore chargé : réessaie dans 2 secondes."); return; }
+  try{ await navigator.clipboard.writeText(gsCode); toast("Code copié ✔ Colle-le dans le projet Apps Script."); }
+  catch(e){ const ta=document.createElement("textarea"); ta.value=gsCode; ta.setAttribute("readonly",""); ta.style.cssText="position:fixed;top:0;left:0;opacity:0"; document.body.appendChild(ta); ta.select();
+    let ok=false; try{ ok=document.execCommand("copy"); }catch(_){} ta.remove(); toast(ok?"Code copié ✔":"Copie impossible ici : utilise le fichier envoyé dans la conversation."); }
+};
+
+/* ================= Écrans par-dessus + bouton retour ================= */
+const stack=[];
+function openSheet(id){ $(id).hidden=false; if(id!=="lb") $(id).scrollTop=0; stack.push(id); history.pushState({sheet:id},""); document.body.classList.add("noscroll"); }
+window.addEventListener("popstate",()=>{
+  const id=stack.pop();
+  if(id){ $(id).hidden=true; if(id==="lb") $("lbImg").removeAttribute("src"); if(id==="detail") dt=null; if(id==="place") cur=null; if(id==="cedit") ce=null; }
+  if(id==="pick" && !$("place").hidden) renderPlace();
+  if(!stack.length) document.body.classList.remove("noscroll");
+});
+
+/* ================= Navigation ================= */
+function renderAll(force){
+  const h=JSON.stringify([S.tours, S.aisles, S.settings, S.clients, S.orders.map(o=>[o.id,o.tour,o.cells,o.client_id,o.client_name,o.photo_id,o.pending,o.legacy])]);
+  if(!force && h===lastHash) return; lastHash=h;
+  renderPrep(); renderDrv(); renderAdm();
+  if(!$("detail").hidden) renderDetail();
+  if(!$("place").hidden && cur) renderPlace();
+  updateQueueUI();
+}
+// Écrans selon le rôle : admin (tout), préparateur (Préparer + Chauffeur), chauffeur (Chauffeur seulement, lecture seule)
+function applyRole(){
+  if(!me) return;
+  $("tabAdm").hidden=!isAdmin();
+  document.querySelector('#tabs button[data-v="prep"]').hidden=!canPrep();
+  document.body.classList.toggle("notabs", !canPrep() && !isAdmin());
+  setNet(true);
+  const cur=lsGet("pr_view")||"prep"; setView(cur);
+}
+function setView(v){
+  if(v==="adm" && !isAdmin()) v="prep";
+  if(v==="prep" && !canPrep()) v="drv";
+  lsSet("pr_view",v);
+  ["prep","drv","adm"].forEach(k=>$("v-"+k).hidden=k!==v);
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  window.scrollTo({top:0});
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
+$("btnRef").onclick=()=>{ sync(); pump(); toast("Actualisé",1200); };
+$("btnOut").onclick=()=>{ if(confirm("Se déconnecter ?")) logout(); };
+
+/* ================= Connexion ================= */
+$("btnLogin").onclick=async()=>{
+  const u=$("lu").value.trim(), p=$("lp").value;
+  if(!u || !p){ $("lerr").textContent="Entre ton nom et ton mot de passe."; return; }
+  $("btnLogin").disabled=true; $("lerr").textContent="";
+  try{ const role=await rpc("pl_login",{p_user:u, p_pass:p});
+    if(!role) $("lerr").textContent="Nom ou mot de passe incorrect.";
+    else { let prole=null; try{ prole=await rpc("pr_whoami",{p_user:u, p_pass:p}); }catch(e){}
+      me={user:u, pass:p, role, prole}; lsSet("pr_session",me); startApp(); }
+  }catch(e){ $("lerr").textContent=e.net?"Pas de réseau. Réessaie.":"Erreur du serveur : "+e.message; }
+  $("btnLogin").disabled=false;
+};
+$("lp").addEventListener("keydown",e=>{ if(e.key==="Enter") $("btnLogin").click(); });
+function startApp(){
+  $("login").hidden=true; $("app").hidden=false;
+  $("av").textContent=(me.user||"?").trim().charAt(0); $("nm").textContent=me.user;
+  synced=false; legacyDone=false; legacyAt=0; accounts=null; S.me=null;
+  applyRole(); lastHash=""; renderAll(true); sync();
+}
+function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
+setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
+setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } });
+window.addEventListener("online",()=>{ if(me){ sync(); setTimeout(pump,1500); } });
+
+me=lsGet("pr_session");
+if(me && me.user && me.pass) startApp(); else { me=null; $("login").hidden=false; }
+if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
