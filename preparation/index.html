@@ -628,21 +628,21 @@ const aisleDist = (x,y) => { const w=walkways(); return w.length ? Math.min(...w
 const zoneAt = c => activeTours().find(t=>inRect(t,c)) || null;
 // Ordre des places dans une zone : rangée par rangée (du haut vers le bas), du fond (loin du couloir) vers le couloir
 let zcache={}, zkey="";
-// Couloir principal d'une zone : le couloir vertical le plus proche (à égalité : le plus large, puis celui de gauche)
-function mainAisle(t){
-  const v=S.aisles.filter(a=>a.kind==="aisle" && a.gh>a.gw);
-  if(!v.length) return null;
-  const gap=a=>Math.max(a.gx-(t.gx+t.gw-1), t.gx-(a.gx+a.gw-1), 0);
-  return [...v].sort((a,b)=>gap(a)-gap(b)||b.gw-a.gw||a.gx-b.gx)[0];
+// Faces d'une zone : un couloir vertical juste à gauche / à droite. Une ligne droite (colonne) par face, puis les colonnes de derrière.
+function zoneFaces(t){
+  const v=S.aisles.filter(a=>a.kind==="aisle" && a.gh>a.gw && a.gy<t.gy+t.gh && a.gy+a.gh>t.gy);
+  return {l:v.some(a=>t.gx-1>=a.gx && t.gx-1<a.gx+a.gw), r:v.some(a=>t.gx+t.gw>=a.gx && t.gx+t.gw<a.gx+a.gw)};
 }
-// Rang d'une colonne : 1 = collée au couloir (face au chauffeur), 2 = derrière, …
-function colRank(a,x){ return a ? (x>a.gx+a.gw-1 ? x-(a.gx+a.gw-1) : a.gx-x) : x+1; }
+function zoneRank(t,x,f){ f=f||zoneFaces(t);
+  if(f.l&&f.r) return x===t.gx?1: x===t.gx+t.gw-1?2: 3+x-t.gx;
+  if(f.r) return t.gx+t.gw-x;
+  return x-t.gx+1; }
 function zoneCells(t){
   const ak=JSON.stringify(S.aisles.map(a=>[a.gx,a.gy,a.gw,a.gh,a.kind])); if(ak!==zkey){ zcache={}; zkey=ak; }
   const k=[t.gx,t.gy,t.gw,t.gh].join(",");
   if(zcache[k]) return zcache[k];
-  const list=[], ma=mainAisle(t);
-  for(let y=t.gy;y<t.gy+t.gh;y++) for(let x=t.gx;x<t.gx+t.gw;x++){ if(x<0||y<0||x>=FLOOR.w||y>=FLOOR.h||inAisle(x,y)) continue; list.push([x,y,colRank(ma,x)]); }
+  const list=[], fc=zoneFaces(t);
+  for(let y=t.gy;y<t.gy+t.gh;y++) for(let x=t.gx;x<t.gx+t.gw;x++){ if(x<0||y<0||x>=FLOOR.w||y>=FLOOR.h||inAisle(x,y)) continue; list.push([x,y,zoneRank(t,x,fc)]); }
   list.sort((a,b)=>(a[2]-b[2])||(a[1]-b[1])||(a[0]-b[0]));   // une colonne après l'autre, du fond (haut) vers le passage
   const idx={}; list.forEach((c,i)=>{ idx[c[0]+","+c[1]]=i+1; });
   return zcache[k]={list, idx};
@@ -653,7 +653,7 @@ function allocCells(tourName, places, excludeId){
   const z=S.tours.find(t=>t.name===tourName); if(!z) return [];
   const others=activeTours().filter(t=>t.name!==z.name);
   const occ=new Set(); S.orders.forEach(o=>{ if(o.id!==excludeId) (o.cells||[]).forEach(c=>occ.add(c[0]+","+c[1])); });
-  const res=[], n=Math.max(1,Math.min(places||1,8)), ma=mainAisle(z);
+  const res=[], n=Math.max(1,Math.min(places||1,8)), fz=zoneFaces(z);
   // 1) la zone du tour : le client reste sur UNE ligne droite (colonne) face au couloir. S'il ne reste qu'une place
   //    dans la colonne mais qu'il en faut deux, on passe à la colonne suivante (ou à l'autre côté).
   const free=zoneCells(z).list.filter(c=>!occ.has(c[0]+","+c[1]));
@@ -666,7 +666,7 @@ function allocCells(tourName, places, excludeId){
       if(occ.has(gx+","+gy) || inAisle(gx,gy)) continue;
       const inside=inRect(z,[gx,gy]), other=inside?null:others.find(t=>inRect(t,[gx,gy]));
       const same=gx>=z.gx && gx<z.gx+z.gw;   // zone pleine : la ligne s'allonge dans les mêmes colonnes (la zone voisine se décale d'autant)
-      const key=[inside?0:(other && other.name===UNK?2:1), (inside||same)?0:1, (same&&!inside)?colRank(ma,gx):0, inside?0:rectDist(z,gx,gy), (!inside && other)?1:0, gy, -aisleDist(gx,gy), gx];
+      const key=[inside?0:(other && other.name===UNK?2:1), (inside||same)?0:1, (same&&!inside)?zoneRank(z,gx,fz):0, inside?0:rectDist(z,gx,gy), (!inside && other)?1:0, gy, -aisleDist(gx,gy), gx];
       if(!bk || cmpKey(key,bk)<0){ bk=key; best=[gx,gy]; }
     }
     if(!best) break; occ.add(best[0]+","+best[1]); res.push(best);
@@ -710,6 +710,22 @@ function setNet(ok){ $("st").innerHTML=`<span class="dot${ok?"":" off"}"></span>
 
 /* ================= Dessin du plan (avec le X) ================= */
 let mapN=0;
+
+// Tapis roulant en angle (un bras vertical + un bras horizontal) dessiné d'une seule pièce : rails verts, bande sombre, rouleaux, tambours aux bouts, rouleau d'angle
+function ellSvg(e,FONT){
+  const v=e.v, h=e.h, R="var(--machine)", poly=(pts,ins)=>pts.map(p=>p[0]+" "+p[1]).join(" ");
+  const L=i=>[[v.gx+i,v.gy+i],[v.gx+v.gw-i,v.gy+i],[v.gx+v.gw-i,h.gy+h.gh-i],[h.gx+i,h.gy+h.gh-i],[h.gx+i,h.gy+i],[v.gx+i,h.gy+i]];
+  let s=`<g pointer-events="none">`;
+  s+=`<polygon points="${poly(L(.3))}" fill="${R}" stroke="${R}" stroke-width=".6" stroke-linejoin="round"/>`;                 // rails
+  s+=`<polygon points="${poly(L(.62))}" fill="#35424D" stroke="#35424D" stroke-width=".28" stroke-linejoin="round"/>`;           // bande
+  const x0=v.gx+.5, x1=v.gx+v.gw-.5, y0=h.gy+.5, y1=h.gy+h.gh-.5, r=Math.min(v.gw,h.gh)/2-.38;
+  for(let p=v.gy+1.6;p<h.gy+.5;p+=.5) s+=`<line x1="${x0}" y1="${p}" x2="${x1}" y2="${p}" stroke="#fff" stroke-opacity=".26" stroke-width=".07"/>`;
+  for(let p=h.gx+1.6;p<v.gx+.5;p+=.5) s+=`<line x1="${p}" y1="${y0}" x2="${p}" y2="${y1}" stroke="#fff" stroke-opacity=".26" stroke-width=".07"/>`;
+  const drum=(cx,cy,rr)=>`<circle cx="${cx}" cy="${cy}" r="${rr}" fill="#5A6A77" stroke="#fff" stroke-opacity=".6" stroke-width=".06"/><circle cx="${cx}" cy="${cy}" r="${rr*.35}" fill="#fff" fill-opacity=".7"/>`;
+  s+=drum(v.gx+v.gw/2, v.gy+.62+r, r)+drum(h.gx+.62+r, h.gy+h.gh/2, r);                                                         // tambours aux deux bouts
+  s+=drum(v.gx+v.gw/2, h.gy+h.gh/2, r*.8);                                                                                       // rouleau d'angle
+  return s+`</g>`;
+}
 function mapSvg(o){
   const W=FLOOR.w, H=FLOOR.h, act=activeTours(), target=o.tour?tourOf(o.tour):null, tc=o.cells||[], pid="hz"+(++mapN);
   const FONT="font-family:Archivo,system-ui,sans-serif";
@@ -719,12 +735,15 @@ function mapSvg(o){
   for(let i=2;i<W;i+=2) s+=`<line x1="${i}" y1="0" x2="${i}" y2="${H}" stroke="var(--floor-line)" stroke-width=".04"/>`;
   for(let i=2;i<H;i+=2) s+=`<line x1="0" y1="${i}" x2="${W}" y2="${i}" stroke="var(--floor-line)" stroke-width=".04"/>`;
   // couloirs, passage, tapis roulant : toujours libres
+  const mc=S.aisles.filter(a=>a.kind==="machine"), ev=mc.find(a=>a.gh>a.gw), eh=mc.find(a=>a.gw>a.gh),
+        ell=(ev&&eh&&ev.gx<eh.gx+eh.gw&&ev.gx+ev.gw>eh.gx&&ev.gy<eh.gy+eh.gh&&ev.gy+ev.gh>eh.gy)?{v:ev,h:eh}:null;
   S.aisles.forEach((a,i)=>{
     const sel=o.sel && o.sel.kind==="aisle" && o.sel.i===i, mach=a.kind==="machine";
     const vert=a.gh>a.gw, cx=a.gx+a.gw/2, cy=a.gy+a.gh/2, thick=vert?a.gw:a.gh, len=vert?a.gh:a.gw;
-    const label=(a.name||(mach?"Machine":"Couloir "+(i+1))).toUpperCase();
-    s+=`<rect${o.click?` data-a="${i}" style="cursor:pointer"`:""} x="${a.gx}" y="${a.gy}" width="${a.gw}" height="${a.gh}" rx="${mach?.3:0}" fill="${mach?"var(--machine)":`url(#${pid})`}" stroke="${sel?"var(--ink)":mach?"var(--machine)":"var(--line)"}" stroke-width="${sel?.16:mach?.1:.06}"${sel?' stroke-dasharray=".5 .3"':""}/>`;
-    if(mach){   // dessin d'un tapis roulant : rails verts, bande sombre, rouleaux, tambours aux deux bouts
+    const label=(a.name||(mach?"Machine":"Couloir "+(i+1))).toUpperCase(), isL=mach&&ell&&(a===ell.v||a===ell.h);
+    if(isL){ if(a===ell.v) s+=ellSvg(ell,FONT); if(o.click) s+=`<rect data-a="${i}" style="cursor:pointer" x="${a.gx}" y="${a.gy}" width="${a.gw}" height="${a.gh}" fill="transparent"/>`; }
+    else s+=`<rect${o.click?` data-a="${i}" style="cursor:pointer"`:""} x="${a.gx}" y="${a.gy}" width="${a.gw}" height="${a.gh}" rx="${mach?.3:0}" fill="${mach?"var(--machine)":`url(#${pid})`}" stroke="${sel?"var(--ink)":mach?"var(--machine)":"var(--line)"}" stroke-width="${sel?.16:mach?.1:.06}"${sel?' stroke-dasharray=".5 .3"':""}/>`;
+    if(mach && !isL){   // dessin d'un tapis roulant : rails verts, bande sombre, rouleaux, tambours aux deux bouts
       const m=.2, tx0=a.gx+m, ty0=a.gy+m, tw=a.gw-2*m, th=a.gh-2*m;
       // tapis en angle : un bout qui touche un autre morceau de tapis n'a ni tambour ni bout arrondi
       const capPt=e=> vert ? [cx, e?a.gy+a.gh-m-(Math.min(tw,th)/2-.12)-.12:a.gy+m+(Math.min(tw,th)/2-.12)+.12] : [e?a.gx+a.gw-m-(Math.min(tw,th)/2-.12)-.12:a.gx+m+(Math.min(tw,th)/2-.12)+.12, cy];
@@ -747,7 +766,7 @@ function mapSvg(o){
                : `<path d="M${a.gx+.6+ar*1.3} ${cy-ar}L${a.gx+.6} ${cy}L${a.gx+.6+ar*1.3} ${cy+ar}M${a.gx+a.gw-.6-ar*1.3} ${cy-ar}L${a.gx+a.gw-.6} ${cy}L${a.gx+a.gw-.6-ar*1.3} ${cy+ar}" stroke="var(--ink-2)" stroke-opacity=".65" stroke-width=".09" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
     }
     const ty = (!vert && mach) ? a.gy-.42 : (!vert && a.gh>=3) ? a.gy+Math.min(1.2,a.gh/2) : cy;    // passage : nom en haut, près des couloirs
-    s+=`<text transform="translate(${cx} ${ty})${vert?" rotate(-90)":""}" y="${(fs*.36).toFixed(2)}" text-anchor="middle" font-size="${fs.toFixed(2)}" font-weight="800" letter-spacing="${ls}" fill="${mach?"var(--machine)":"var(--ink-2)"}"${mach?` stroke="var(--surface)" stroke-width="${(fs*.2).toFixed(2)}" paint-order="stroke"`:""} pointer-events="none" style="${FONT}">${esc(label)}</text>`;
+    if(!(isL && a===ell.h)) s+=`<text transform="translate(${cx} ${ty})${vert?" rotate(-90)":""}" y="${(fs*.36).toFixed(2)}" text-anchor="middle" font-size="${fs.toFixed(2)}" font-weight="800" letter-spacing="${ls}" fill="${mach?"var(--machine)":"var(--ink-2)"}"${mach?` stroke="var(--surface)" stroke-width="${(fs*.2).toFixed(2)}" paint-order="stroke"`:""} pointer-events="none" style="${FONT}">${esc(label)}</text>`;
   });
   // zones des tours
   for(const t of act){
@@ -1605,7 +1624,7 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-06-i";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+const BUILD="2026-12-06-j";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
 async function checkBuild(){ try{ if(cur) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
