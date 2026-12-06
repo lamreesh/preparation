@@ -628,12 +628,12 @@ const aisleDist = (x,y) => { const w=walkways(); return w.length ? Math.min(...w
 const zoneAt = c => activeTours().find(t=>inRect(t,c)) || null;
 // Ordre des places dans une zone : rangée par rangée (du haut vers le bas), du fond (loin du couloir) vers le couloir
 let zcache={}, zkey="";
-// Couloir principal d'une zone : le couloir vertical le plus proche (à égalité : celui de gauche)
+// Couloir principal d'une zone : le couloir vertical le plus proche (à égalité : le plus large, puis celui de gauche)
 function mainAisle(t){
   const v=S.aisles.filter(a=>a.kind==="aisle" && a.gh>a.gw);
   if(!v.length) return null;
   const gap=a=>Math.max(a.gx-(t.gx+t.gw-1), t.gx-(a.gx+a.gw-1), 0);
-  return [...v].sort((a,b)=>gap(a)-gap(b)||a.gx-b.gx)[0];
+  return [...v].sort((a,b)=>gap(a)-gap(b)||b.gw-a.gw||a.gx-b.gx)[0];
 }
 // Rang d'une colonne : 1 = collée au couloir (face au chauffeur), 2 = derrière, …
 function colRank(a,x){ return a ? (x>a.gx+a.gw-1 ? x-(a.gx+a.gw-1) : a.gx-x) : x+1; }
@@ -1601,7 +1601,7 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-06-g";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+const BUILD="2026-12-06-h";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
 async function checkBuild(){ try{ if(cur) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
