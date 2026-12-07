@@ -689,7 +689,7 @@ function layoutAll(extra, excludeId){
           for(;y<FLOOR.h && cells.length<n;y++) if(usableY(x,y) && !occ.has(key(x,y))) cells.push([x,y]);
           return cells.length<n ? null : {cells,y,x}; };
         let got=null;
-        for(const x of [...fc].sort((a,b)=>load[a]-load[b]||fc.indexOf(a)-fc.indexOf(b))){ const r=tryCol(x); if(r){ got=r; break; } }
+        for(const x of fc){ const r=tryCol(x); if(r){ got=r; break; } }   // une face du couloir d'abord, l'autre ensuite si besoin
         if(!got) for(const x of bc){ const r=tryCol(x); if(r){ got=r; break; } }
         if(!got){ over.push({o,z,n}); continue; }
         const {cells,y,x}=got;
@@ -704,7 +704,8 @@ function layoutAll(extra, excludeId){
     for(const x of allCols.slice().sort((a,b)=>Math.abs(a-fx)-Math.abs(b-fx)||a-b)){
       const free=[]; for(let y=0;y<FLOOR.h;y++) free.push(usable(x,y) && !occ.has(key(x,y)));
       let best=null;
-      for(let y=0;y+n<=FLOOR.h;y++){ if(free.slice(y,y+n).every(Boolean)){ const d=Math.abs(y-z.gy); if(best===null||d<best.d) best={y,d}; } }
+      const hg=act.filter(t=>faceCols(t).includes(x)).sort((a,b)=>a.gy-b.gy)[0], hostEnd=hg?hg.gy+hg.gh:0;   // les invités se posent APRÈS la première zone de la colonne
+      for(let y=0;y+n<=FLOOR.h;y++){ if(free.slice(y,y+n).every(Boolean)){ const d=(y>=hostEnd?0:1000)+y; if(best===null||d<best.d) best={y,d}; } }
       if(best){ cells=Array.from({length:n},(_,i)=>[x,best.y+i]); break; }
     }
     if(!cells){   // plus aucune ligne droite assez longue : places libres les plus proches
@@ -1742,7 +1743,7 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-07-m";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+const BUILD="2026-12-07-n";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
 async function checkBuild(){ try{ if(cur || Date.now()-pickAt<180000) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
