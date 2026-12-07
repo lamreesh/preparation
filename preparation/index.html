@@ -781,7 +781,8 @@ function placeInfo(tourName, cells){
   if(!cells || !cells.length) return {text:"—", own:true, zone:t.name, over:false, nums:"—"};
   const ER=effRects({tour:tourName,cells}), r=ER.list.find(r=>inRect(r,cells[0]));
   if(!r) return {text:"à côté", own:false, zone:null, over:true, nums:""};
-  const fc=faceCols(r), idx=c=>{ const k=fc.indexOf(c[0]); return (k<0?0:k)*r.gh+(c[1]-r.gy)+1; };
+  const fc=faceCols(r), off=ER.list.slice(0,ER.list.indexOf(r)).filter(q=>q.name===r.name).reduce((n,q)=>n+q.gh*faceCols(q).length,0),
+    idx=c=>{ const k=fc.indexOf(c[0]); return off+(k<0?0:k)*r.gh+(c[1]-r.gy)+1; };
   const ns=cells.filter(c=>inRect(r,c)).map(idx);
   let nums=numsText(ns); if(ns.length<cells.length) nums+=" + à côté";
   const own=r.name===t.name;
@@ -1729,7 +1730,7 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-07-j";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+const BUILD="2026-12-07-k";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
 async function checkBuild(){ try{ if(cur) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
