@@ -1023,6 +1023,7 @@ function setClient(c, r){
 }
 // Navigateur d'un téléphone Android (pas l'appli) : proposer l'appli, qui lit le bon avec le téléphone (ML Kit)
 $("apkBar").hidden = !(/Android/i.test(navigator.userAgent) && !(window.Android && window.Android.ocrImage));
+let pickAt=0; ["inCam","inGal"].forEach(id=>{ $(id).addEventListener("click",()=>{ pickAt=Date.now(); }); });   // pendant la photo / la galerie, l'appli ne se recharge pas
 $("inCam").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(f) onPhoto(f); };
 $("inGal").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(f) onPhoto(f); };
 $("btnType").onclick=()=>{ cur=newCur(null); openPlace(); openPick(""); };
@@ -1741,8 +1742,8 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-07-l";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
-async function checkBuild(){ try{ if(cur) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
+const BUILD="2026-12-07-m";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+async function checkBuild(){ try{ if(cur || Date.now()-pickAt<180000) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
 setInterval(()=>{ if(!document.hidden) checkBuild(); },60000);
