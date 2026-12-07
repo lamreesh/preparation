@@ -682,7 +682,7 @@ function layoutAll(extra, excludeId){
   for(const g of Object.values(groups)){
     g.sort((a,b)=>a.gy-b.gy);
     for(const z of g){
-      const fc=faceCols(z), bc=backCols(z), load={}; fc.concat(bc).forEach(x=>load[x]=0);
+      const fc=faceCols(z), bc=[], load={}; fc.concat(bc).forEach(x=>load[x]=0);
       for(const o of list.filter(o=>zoneOf(o)===z)){
         const n=Math.max(1,Math.min(o.places||1,8));
         const tryCol=x=>{ let y=Math.max(cursor[x]||0, z.gy); const cells=[];
@@ -697,19 +697,23 @@ function layoutAll(extra, excludeId){
       }
     }
   }
-  // lignes pleines : place libre la plus proche (d'abord la même colonne, vers le haut), jamais dans un couloir
-  const others=act;
+  // ligne pleine : le client passe de l'autre côté du couloir (zone d'en face : Kasterlee…), puis de proche en proche
+  const allCols=[...new Set(act.flatMap(t=>faceCols(t)))];
   for(const {o,z,n} of over){
-    const cells=[];
-    for(let i=0;i<n;i++){
-      let best=null,bk=null;
-      for(let gx=0;gx<FLOOR.w;gx++) for(let gy=0;gy<FLOOR.h;gy++){
-        if(occ.has(key(gx,gy)) || cells.some(c=>c[0]===gx&&c[1]===gy) || !usable(gx,gy)) continue;
-        const inside=inRect(z,[gx,gy]), other=inside?null:others.find(t=>inRect(t,[gx,gy]));
-        const k=[inside?0:(other && other.name===UNK?2:1), faceCols(z).includes(gx)?0:1, rectDist(z,gx,gy), gy, gx];
-        if(!bk || cmpKey(k,bk)<0){ bk=k; best=[gx,gy]; }
-      }
-      if(!best) break; cells.push(best);
+    const fx=faceCols(z)[0]; let cells=null;
+    for(const x of allCols.slice().sort((a,b)=>Math.abs(a-fx)-Math.abs(b-fx)||a-b)){
+      const free=[]; for(let y=0;y<FLOOR.h;y++) free.push(usable(x,y) && !occ.has(key(x,y)));
+      let best=null;
+      for(let y=0;y+n<=FLOOR.h;y++){ if(free.slice(y,y+n).every(Boolean)){ const d=Math.abs(y-z.gy); if(best===null||d<best.d) best={y,d}; } }
+      if(best){ cells=Array.from({length:n},(_,i)=>[x,best.y+i]); break; }
+    }
+    if(!cells){   // plus aucune ligne droite assez longue : places libres les plus proches
+      cells=[];
+      for(let i=0;i<n;i++){ let best=null,bk=null;
+        for(let gx=0;gx<FLOOR.w;gx++) for(let gy=0;gy<FLOOR.h;gy++){
+          if(occ.has(key(gx,gy)) || cells.some(c=>c[0]===gx&&c[1]===gy) || !usable(gx,gy)) continue;
+          const k=[Math.abs(gx-fx), rectDist(z,gx,gy), gy, gx]; if(!bk || cmpKey(k,bk)<0){ bk=k; best=[gx,gy]; } }
+        if(!best) break; cells.push(best); }
     }
     cells.forEach(c=>occ.add(key(c[0],c[1]))); res.set(o.id,cells);
   }
@@ -724,9 +728,9 @@ function effRects(){
       const nat=t.gy+t.gh; let occ=0;
       S.orders.forEach(o=>{ if(o.tour===t.name) (o.cells||[]).forEach(c=>{ if(c[0]>=t.gx && c[0]<t.gx+t.gw) occ=Math.max(occ,c[1]+1); }); });
       const top=Math.max(t.gy,start), last=k===g.length-1;
-      const end=last ? bottom : Math.min(bottom-(g.length-1-k), Math.max(nat, occ));
-      const st=Math.min(top, bottom-(g.length-k));
-      R[t.name]={...t, gy:st, gh:Math.max(1,end-st)}; start=end;
+      const end=last ? bottom : Math.min(bottom-2*(g.length-1-k), Math.max(nat, occ));
+      const st=Math.min(top, bottom-2*(g.length-k));
+      const e2=Math.max(end,st+2); R[t.name]={...t, gy:st, gh:e2-st}; start=e2;
     });
   }
   return R;
@@ -1708,7 +1712,7 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-07-d";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+const BUILD="2026-12-07-e";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
 async function checkBuild(){ try{ if(cur) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
