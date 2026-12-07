@@ -552,15 +552,17 @@ const SB_URL = "https://ujvihkryzjrawamekwpu.supabase.co";
 const SB_KEY = "sb_publishable_s6F8C6S_gDlh68L5BfJ47Q_coFMjWKI";
 // Script Google de l'appli Preuve : sert aussi à lire les bons (OCR) quand on est dans le navigateur
 const MAIL_URL = "https://script.google.com/macros/s/AKfycbzGi4LjA5yAaXE4wVzr_592ZJOtTTdcD4m6o8IGtiYW9TPbWuKcbeWpRhYygMLUIjtE6A/exec";
-const FLOOR = {w:20, h:20};          // 10 m × 10 m en cases de 50 cm
+const FLOOR = {w:25, h:25};          // 10 m × 10 m en cases de 40 cm
 const UNK = "Autres";
 // Plan de base (dessin) : 4 rangées de zones, 3 couloirs, un passage en bas et le tapis roulant en bas à droite
 const DEF_AISLES = [
-  {name:"Couloir 1", kind:"aisle", gx:3,  gy:0,  gw:3, gh:16},
-  {name:"Couloir 2", kind:"aisle", gx:9,  gy:0,  gw:2, gh:16},
-  {name:"Couloir 3", kind:"aisle", gx:14, gy:0,  gw:3, gh:16},
-  {name:"Passage",   kind:"aisle", gx:0,  gy:16, gw:20, gh:4},
-  {name:"Tapis roulant", kind:"machine", gx:14, gy:18, gw:6, gh:2}];
+  {name:"Couloir 1", kind:"aisle", gx:4,  gy:0,  gw:2, gh:20},
+  {name:"Couloir 2", kind:"aisle", gx:10, gy:0,  gw:2, gh:20},
+  {name:"Couloir 3", kind:"aisle", gx:16, gy:0,  gw:2, gh:20},
+  {name:"Passage",   kind:"aisle", gx:4,  gy:20, gw:19, gh:3},
+  {name:"Tapis roulant", kind:"machine", gx:15, gy:23, gw:10, gh:2},
+  {name:"Tapis roulant", kind:"machine", gx:23, gy:0, gw:2, gh:25},
+  {name:"Couloir tapis", kind:"aisle", gx:22, gy:0, gw:1, gh:20}];
 const SIZE_FACTOR = {1:0.5, 2:1, 3:2};            // taille de zone : petite, normale, grande
 const SIZE_NAMES = {1:"Petite", 2:"Normale", 3:"Grande"};
 
@@ -656,34 +658,72 @@ function barRect(c){ const z=zoneAt(c); if(!z) return {x:c[0],y:c[1],w:1,h:1};
   const f=zoneFaces(z);
   if(f.l&&f.r&&z.gw>1){ const hw=z.gw/2; return c[0]===z.gx ? {x:z.gx,y:c[1],w:hw,h:1} : {x:z.gx+hw,y:c[1],w:hw,h:1}; }
   return {x:z.gx,y:c[1],w:z.gw,h:1}; }
-// Même règle que le serveur : le client reste sur UNE ligne droite face à un couloir ; s'il demande trop, la ligne
-// s'allonge en LONGUEUR (la zone voisine se décale), jamais en largeur ; jamais dans un couloir ni au milieu d'une zone
-function allocCells(tourName, places, excludeId){
-  const z=S.tours.find(t=>t.name===tourName); if(!z) return [];
-  const others=activeTours().filter(t=>t.name!==z.name);
-  const occ=new Set(); S.orders.forEach(o=>{ if(o.id!==excludeId) (o.cells||[]).forEach(c=>occ.add(c[0]+","+c[1])); });
-  const res=[], n=Math.max(1,Math.min(places||1,8)), cols=faceCols(z), take=(x,y)=>{ res.push([x,y]); occ.add(x+","+y); };
-  const free=x=>zoneCells(z).list.filter(c=>c[0]===x && !occ.has(c[0]+","+c[1]));
-  const ok=cols.find(x=>free(x).length>=n);
-  if(ok!==undefined) free(ok).slice(0,n).forEach(c=>take(c[0],c[1]));
-  else {   // aucune ligne assez longue : on prend la ligne la plus libre et on l'allonge vers le bas, puis vers le haut
-    const x=[...cols].sort((a,b)=>free(b).length-free(a).length||cols.indexOf(a)-cols.indexOf(b))[0];
-    free(x).forEach(c=>{ if(res.length<n) take(c[0],c[1]); });
-    for(let y=z.gy+z.gh;y<FLOOR.h && res.length<n && !inAisle(x,y);y++) if(!occ.has(x+","+y)) take(x,y);
-    for(let y=z.gy-1;y>=0 && res.length<n && !inAisle(x,y);y--) if(!occ.has(x+","+y)) take(x,y);
-  }
-  for(let i=res.length;i<n;i++){   // dernier recours : la place libre la plus proche
-    let best=null, bk=null;
-    for(let gx=0;gx<FLOOR.w;gx++) for(let gy=0;gy<FLOOR.h;gy++){
-      if(occ.has(gx+","+gy) || !usable(gx,gy)) continue;
-      const inside=inRect(z,[gx,gy]), other=inside?null:others.find(t=>inRect(t,[gx,gy]));
-      const key=[inside?0:(other && other.name===UNK?2:1), inside?0:rectDist(z,gx,gy), (!inside && other)?1:0, gy, -aisleDist(gx,gy), gx];
-      if(!bk || cmpKey(key,bk)<0){ bk=key; best=[gx,gy]; }
+// Décalage automatique : on repose TOUTES les commandes du jour, zone par zone, dans l'ordre d'arrivée.
+// Chaque client reste sur UNE ligne droite (face à un couloir) ; si une zone déborde, la ligne s'allonge en LONGUEUR et
+// la zone voisine (en dessous) se décale. Si la ligne est pleine jusqu'en bas, le client prend la place libre la plus proche.
+function layoutAll(extra, excludeId){
+  const list=S.orders.filter(o=>o.id!==excludeId && !(extra||[]).some(e=>e.id===o.id)).concat(extra||[]);
+  list.sort((a,b)=>String(a.at||"").localeCompare(String(b.at||"")) || String(a.id).localeCompare(String(b.id)));
+  const act=activeTours(), unk=act.find(t=>t.name===UNK)||act[act.length-1];
+  const zoneOf=o=>act.find(t=>t.name===o.tour)||unk;
+  const res=new Map(), occ=new Set(), key=(x,y)=>x+","+y;
+  const usableY=(x,y)=>y>=0 && y<FLOOR.h && x>=0 && x<FLOOR.w && !inAisle(x,y);
+  const groups={}; act.forEach(t=>{ (groups[t.gx+","+t.gw]=groups[t.gx+","+t.gw]||[]).push(t); });
+  const over=[], cursor={};
+  for(const g of Object.values(groups)){
+    g.sort((a,b)=>a.gy-b.gy);
+    for(const z of g){
+      const cols=faceCols(z), load={}; cols.forEach(x=>load[x]=0);
+      for(const o of list.filter(o=>zoneOf(o)===z)){
+        const n=Math.max(1,Math.min(o.places||1,8));
+        const x=[...cols].sort((a,b)=>load[a]-load[b]||cols.indexOf(a)-cols.indexOf(b))[0];
+        let y=Math.max(cursor[x]||0, z.gy); const cells=[];
+        for(;y<FLOOR.h && cells.length<n;y++) if(usableY(x,y) && !occ.has(key(x,y))) cells.push([x,y]);
+        if(cells.length<n){ over.push({o,z,n}); continue; }
+        cells.forEach(c=>occ.add(key(c[0],c[1]))); cursor[x]=y; load[x]+=n; res.set(o.id,cells);
+      }
     }
-    if(!best) break; take(best[0],best[1]);
+  }
+  // lignes pleines : place libre la plus proche (d'abord la même colonne, vers le haut), jamais dans un couloir
+  const others=act;
+  for(const {o,z,n} of over){
+    const cells=[];
+    for(let i=0;i<n;i++){
+      let best=null,bk=null;
+      for(let gx=0;gx<FLOOR.w;gx++) for(let gy=0;gy<FLOOR.h;gy++){
+        if(occ.has(key(gx,gy)) || cells.some(c=>c[0]===gx&&c[1]===gy) || !usable(gx,gy)) continue;
+        const inside=inRect(z,[gx,gy]), other=inside?null:others.find(t=>inRect(t,[gx,gy]));
+        const k=[inside?0:(other && other.name===UNK?2:1), faceCols(z).includes(gx)?0:1, rectDist(z,gx,gy), gy, gx];
+        if(!bk || cmpKey(k,bk)<0){ bk=k; best=[gx,gy]; }
+      }
+      if(!best) break; cells.push(best);
+    }
+    cells.forEach(c=>occ.add(key(c[0],c[1]))); res.set(o.id,cells);
   }
   return res;
 }
+// Prévision pour une nouvelle commande (ou une commande déplacée vers un autre tour)
+function allocCells(tourName, places, excludeId){
+  if(!S.tours.find(t=>t.name===tourName)) return [];
+  const tmp={id:"~new", tour:tourName, places:places||1, at:"9999", cells:[]};
+  return layoutAll([tmp], excludeId).get("~new")||[];
+}
+// Commandes dont la place change quand on ajoute `extra`
+function layoutMoves(extra, excludeId){
+  const L=layoutAll(extra, excludeId), mv=[];
+  for(const o of S.orders){ if(o.id===excludeId || (extra||[]).some(e=>e.id===o.id)) continue; const c=L.get(o.id);
+    if(c && JSON.stringify(c)!==JSON.stringify(o.cells||[])) mv.push({o, cells:c}); }
+  return {L, mv};
+}
+async function applyMoves(mv){
+  if(!mv.length) return [];
+  const before=mv.map(m=>({o:m.o, from:orderLabel(m.o)}));
+  await rpc("pr_cells_apply",{...cred(), p_moves:mv.map(m=>({id:m.o.id, cells:m.cells}))});
+  mv.forEach(m=>{ m.o.cells=m.cells; });
+  return before.map(b=>`${b.o.client_name} : ${b.from} → ${orderLabel(b.o)}`);
+}
+function movedNotice(list){ if(list.length) toast("À déplacer : "+list.slice(0,4).join(" · ")+(list.length>4?` (+${list.length-4})`:""), 9000); }
+async function reflowAll(){ try{ const {mv}=layoutMoves([],null); const l=await applyMoves(mv); movedNotice(l); return l; }catch(e){ return []; } }
 function numsText(ns){ ns=[...ns].sort((a,b)=>a-b); if(!ns.length) return "—"; if(ns.length===1) return String(ns[0]);
   return ns.every((n,i)=>!i||n===ns[i-1]+1) ? ns[0]+" à "+ns[ns.length-1] : ns.join(", "); }
 // « 7 », « 7 à 10 », ou « Lier 12 » si la zone du tour était pleine
@@ -998,8 +1038,10 @@ $("plThumb").onclick=$("plSee").onclick=()=>{ if(cur && cur.photo) openLb(cur.ph
 $("plOk").onclick=async()=>{
   if(!cur) return; const name=(cur.client?cur.client.name:titleCase(cur.name||"")).trim(); if(!name) return;
   const b=$("plOk"); b.disabled=true; b.textContent="Enregistrement…";
-  const pred=cur.pred||[];
+  let pred=cur.pred||[], moved=[];
   try{
+    try{ const nw={id:cur.id, tour:cur.tour, places:cur.places, at:"9999", cells:[]}; const {L,mv}=layoutMoves([nw],null);
+      if(mv.length) moved=await applyMoves(mv); pred=L.get(cur.id)||pred; }catch(e){}
     const o=fixOrder(await rpc("pr_order_put",{...cred(), p_id:cur.id, p_client_id:cur.client?cur.client.id:null, p_name:name, p_code:cur.code||null,
       p_tour:cur.tour, p_places:cur.places, p_cells:pred, p_with_photo:!!cur.photo}));
     o.legacy=false; o.pending=!!cur.photo;
@@ -1009,7 +1051,7 @@ $("plOk").onclick=async()=>{
       await qPut({id:o.id, day:o.day||todayIso(), at:o.at||new Date().toISOString(), client:name, code:cur.code||"", tour:o.tour, cells:o.cells, by:me.user, b64:cur.photo.split(",")[1], tries:0});
       pump();
     }
-    const t=tourOf(o.tour), changed=JSON.stringify(o.cells)!==JSON.stringify(pred); cur=null;
+    const t=tourOf(o.tour), changed=JSON.stringify(o.cells)!==JSON.stringify(pred); cur=null; movedNotice(moved);
     history.back();
     flash(t, orderLabel(o), name, changed);
     renderAll(true);
@@ -1199,7 +1241,7 @@ function renderDetail(){
     const mv=document.createElement("button"); mv.className="btn"; mv.innerHTML=`${ico("i-swap")}Changer de tour`;
     mv.onclick=()=>openTourPick("Déplacer la commande", "Elle recevra une nouvelle place dans ce tour. Pense à la déplacer pour de vrai.", o.tour, async n=>{
       if(n===o.tour) return;
-      try{ const r=fixOrder(await rpc("pr_move_order",{...cred(), p_id:o.id, p_tour:n})); Object.assign(o,{tour:r.tour, slot:r.slot, cells:r.cells});
+      try{ const r=fixOrder(await rpc("pr_move_order",{...cred(), p_id:o.id, p_tour:n})); Object.assign(o,{tour:r.tour, slot:r.slot, cells:r.cells}); movedNotice(await reflowAll());
         driveRefile(o); toast(`Déplacée : ${r.tour} ${orderLabel(o)}`,4000); renderDetail(); renderAll(true); }catch(e){ toast(errMsg(e)); } });
     const del=document.createElement("button"); del.className="btn bad"; del.innerHTML=`${ico("i-trash")}Supprimer cette commande`;
     del.onclick=async()=>{ if(!confirm(`Supprimer la commande de ${o.client_name} ?`+(o.photo_id?"\n\nLa photo du bon ira dans la corbeille du Google Drive.":""))) return;
@@ -1368,7 +1410,7 @@ function renderAdmUnknown(){
     const ok=document.createElement("button"); ok.className="btn pri sm"; ok.textContent="Enregistrer";
     ok.onclick=async()=>{ if(!sel.value){ toast("Choisis d'abord le tour."); return; }
       const tour=sel.value;
-      try{ const n=await rpc("pr_assign_unknown",{...acred(), p_name:g.name, p_code:g.code||"", p_tour:tour}); sel.blur();
+      try{ const n=await rpc("pr_assign_unknown",{...acred(), p_name:g.name, p_code:g.code||"", p_tour:tour}); sel.blur(); await sync(); movedNotice(await reflowAll());
         await sync();
         if(n){ const mv=S.orders.filter(o=>norm(o.client_name)===norm(g.name) && o.tour===tour); mv.forEach(driveRefile); const moved=mv.map(orderLabel);
           toast(`${g.name} enregistré dans ${tour}. À déplacer de « Autres » vers ${tour} ${moved.join(", ")}.`,7000); }
@@ -1635,7 +1677,7 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-07-a";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+const BUILD="2026-12-07-b";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
 async function checkBuild(){ try{ if(cur) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
