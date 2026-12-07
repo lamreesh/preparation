@@ -726,14 +726,26 @@ function effRects(extra){
   const add=(tour,cells)=>(cells||[]).forEach(c=>{ const k=c[0]+","+c[1]; cnt.set(k,(cnt.get(k)||[]).concat(tour)); });
   S.orders.forEach(o=>add(o.tour,o.cells)); if(extra) add(extra.tour,extra.cells);
   const G=Object.values(groups).map(g=>{
+    g.sort((a,b)=>a.gy-b.gy);
     const y0=Math.min(...g.map(t=>t.gy)), y1=Math.max(...g.map(t=>t.gy+t.gh)), cols=[...new Set(g.flatMap(t=>faceCols(t)))];
-    const nat=y=>g.find(t=>y>=t.gy && y<t.gy+t.gh) || g[g.length-1];
     const occ=y=>cols.reduce((n,x)=>n+(cnt.get(x+","+y)||[]).length,0);
-    const owner=[]; for(let y=y0;y<y1;y++){
-      const n={}; cols.forEach(x=>(cnt.get(x+","+y)||[]).forEach(z=>{ n[z]=(n[z]||0)+1; }));
-      let best=null; Object.keys(n).forEach(z=>{ if(!best || n[z]>n[best]) best=z; });
-      owner[y-y0]=(best && act.some(t=>t.name===best)) ? best : nat(y).name; }
-    return {g,y0,y1,owner,occ};
+    const last={}; g.forEach(t=>{ last[t.name]=0; });
+    S.orders.concat(extra?[{tour:extra.tour,cells:extra.cells}]:[]).forEach(o=>{ if(last[o.tour]===undefined) return; (o.cells||[]).forEach(c=>{ if(cols.includes(c[0]) && c[1]>=y0 && c[1]<y1) last[o.tour]=Math.max(last[o.tour],c[1]+1); }); });
+    // les zones s'empilent de haut en bas : si une zone grandit, la suivante descend ; la dernière se rétrécit ;
+    // s'il ne reste plus 3 rangées pour la dernière, c'est elle qui part de l'autre côté du couloir
+    const MIN=3; let rem=g.slice(), band=null;
+    for(;;){
+      band={}; let cur=y0;
+      rem.forEach((t,k)=>{ const st=Math.max(cur,t.gy); const lastZ=k===rem.length-1;
+        const en=lastZ ? y1 : Math.min(y1, Math.max(st+MIN, t.gy+t.gh, last[t.name])); band[t.name]=[st,Math.max(en,st+1)]; cur=en; });
+      const lz=rem[rem.length-1];
+      if(rem.length>1 && (band[lz.name][1]-band[lz.name][0]<MIN)) rem.pop(); else break;
+    }
+    const owner=[]; for(let y=y0;y<y1;y++){ const t=rem.find(t=>y>=band[t.name][0] && y<band[t.name][1]); owner[y-y0]=(t||rem[rem.length-1]).name; }
+    // invités : cases occupées par des commandes d'une autre zone (ligne pleine → de l'autre côté du couloir)
+    for(let y=y0;y<y1;y++){ const n={}; cols.forEach(x=>(cnt.get(x+","+y)||[]).forEach(z=>{ if(!g.some(t=>t.name===z) && act.some(t=>t.name===z)) n[z]=(n[z]||0)+1; }));
+      let best=null; Object.keys(n).forEach(z=>{ if(!best||n[z]>n[best]) best=z; }); if(best) owner[y-y0]=best; }
+    return {g,y0,y1,owner,occ,fixed:new Set()};
   });
   // une zone qui n'a plus aucune ligne est déplacée de l'autre côté du couloir (3 cases, là où c'est le plus libre)
   const need=act.filter(t=>!G.some(q=>q.owner.filter(z=>z===t.name).length>=3));
@@ -741,8 +753,7 @@ function effRects(extra){
     const home=G.find(q=>q.g.includes(t));
     const tgt=G.filter(q=>q!==home).sort((a,b)=>Math.abs(a.g[0].gx-t.gx)-Math.abs(b.g[0].gx-t.gx))[0]; if(!tgt) continue;
     const h=Math.min(3,tgt.owner.length); let best=null;
-    tgt.fixed=tgt.fixed||new Set();
-    for(let i=0;i+h<=tgt.owner.length;i++){ let n=0, bad=false; for(let k=0;k<h;k++){ n+=tgt.occ(tgt.y0+i+k); if(tgt.fixed.has(i+k)) bad=true; } if(bad) continue; const key=[n,-i]; if(!best||cmpKey(key,best.key)<0) best={key,i}; }
+        for(let i=0;i+h<=tgt.owner.length;i++){ let n=0, bad=false; for(let k=0;k<h;k++){ n+=tgt.occ(tgt.y0+i+k); if(tgt.fixed.has(i+k)) bad=true; } if(bad) continue; const key=[n,-i]; if(!best||cmpKey(key,best.key)<0) best={key,i}; }
     if(best) for(let k=0;k<h;k++){ tgt.owner[best.i+k]=t.name; tgt.fixed.add(best.i+k); }
   }
   for(const q of G){ const {owner,y0}=q; let i=0; while(i<owner.length){ let j=i; while(j<owner.length && owner[j]===owner[i]) j++;
@@ -1730,7 +1741,7 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-07-k";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+const BUILD="2026-12-07-l";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
 async function checkBuild(){ try{ if(cur) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
