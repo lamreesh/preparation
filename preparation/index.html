@@ -702,6 +702,22 @@ function layoutAll(extra, excludeId){
   }
   return res;
 }
+// Zones « qui se décalent » : si une zone déborde sur la suivante, la suivante descend et la dernière se rétrécit (dessin du plan)
+function effRects(){
+  const R={}, groups={}; activeTours().forEach(t=>{ (groups[t.gx+","+t.gw]=groups[t.gx+","+t.gw]||[]).push(t); });
+  for(const g of Object.values(groups)){
+    g.sort((a,b)=>a.gy-b.gy); const bottom=Math.max(...g.map(t=>t.gy+t.gh)); let start=g[0].gy;
+    g.forEach((t,k)=>{
+      const nat=t.gy+t.gh; let occ=0;
+      S.orders.forEach(o=>{ if(o.tour===t.name) (o.cells||[]).forEach(c=>{ if(c[0]>=t.gx && c[0]<t.gx+t.gw) occ=Math.max(occ,c[1]+1); }); });
+      const top=Math.max(t.gy,start), last=k===g.length-1;
+      const end=last ? bottom : Math.min(bottom-(g.length-1-k), Math.max(nat, occ));
+      const st=Math.min(top, bottom-(g.length-k));
+      R[t.name]={...t, gy:st, gh:Math.max(1,end-st)}; start=end;
+    });
+  }
+  return R;
+}
 // Prévision pour une nouvelle commande (ou une commande déplacée vers un autre tour)
 function allocCells(tourName, places, excludeId){
   if(!S.tours.find(t=>t.name===tourName)) return [];
@@ -819,7 +835,8 @@ function mapSvg(o){
     if(!(isL && a===ell.h)) s+=`<text transform="translate(${cx} ${ty})${vert?" rotate(-90)":""}" y="${(fs*.36).toFixed(2)}" text-anchor="middle" font-size="${fs.toFixed(2)}" font-weight="800" letter-spacing="${ls}" fill="${mach?"#fff":"var(--ink-2)"}"${mach?` stroke="#35424D" stroke-width="${(fs*.2).toFixed(2)}" paint-order="stroke"`:""} pointer-events="none" style="${FONT}">${esc(label)}</text>`;
   });
   // zones des tours
-  for(const t of act){
+  const ER=effRects(), zr=t=>ER[t.name]||t;
+  for(const t0 of act){ const t=zr(t0);
     const on=target && t.name===target.name, dim=target && !on, sel=o.sel && o.sel.kind==="zone" && o.sel.name===t.name;
     s+=`<rect${(o.click||o.pick)?` data-z="${esc(t.name)}" style="cursor:pointer"`:""} x="${t.gx+.08}" y="${t.gy+.08}" width="${Math.max(.2,t.gw-.16)}" height="${Math.max(.2,t.gh-.16)}" rx=".3" fill="${t.color}" fill-opacity="${on?.2:dim?.06:.15}" stroke="${t.color}" stroke-opacity="${dim?.3:1}" stroke-width="${on||sel?.16:.07}"${sel?' stroke-dasharray=".5 .3"':""}/>`;
   }
@@ -830,11 +847,11 @@ function mapSvg(o){
   }
   // commandes déjà posées
   for(const od of S.orders){ if(od.id===o.skip) continue; const t=tourOf(od.tour), dim=target && t.name!==target.name;
-    for(const c of od.cells||[]){ const ext=!inRect(t,c);
+    for(const c of od.cells||[]){ const ext=!inRect(zr(t),c);
       const br=barRect(c);
       s+=`<rect x="${br.x+.05}" y="${br.y+.05}" width="${br.w-.1}" height=".9" rx=".1" fill="${t.color}" fill-opacity="${dim?.22:.55}"${ext?` stroke="${t.color}" stroke-width=".08" stroke-dasharray=".16 .1"`:""} pointer-events="none"/>`; } }
   // noms des zones
-  for(const t of act){
+  for(const t0 of act){ const t=zr(t0);
     if(target && t.name===target.name && tc.length) continue;
     // zone étroite et haute : le nom est écrit à la verticale, plus grand
     const cw=Math.max(3,t.name.length*.5), fh=Math.min(.95, t.gh*.6, (t.gw-.4)/cw), fv=Math.min(.95, t.gw*.6, (t.gh-.4)/cw);
@@ -1677,7 +1694,7 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-07-b";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+const BUILD="2026-12-07-c";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
 async function checkBuild(){ try{ if(cur) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
