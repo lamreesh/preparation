@@ -641,13 +641,18 @@ function faceCols(t,f){ f=f||zoneFaces(t);
   if(f.r) return [t.gx+t.gw-1];
   if(f.l) return [t.gx];
   return Array.from({length:t.gw},(_,i)=>t.gx+i); }
+// Lignes de derrière (zones collées au mur, une seule face) : utilisées seulement quand la ligne de face est pleine
+function backCols(t){ const f=zoneFaces(t); if(f.l&&f.r) return [];
+  if(f.r) return Array.from({length:t.gw-1},(_,i)=>t.gx+t.gw-2-i);
+  if(f.l) return Array.from({length:t.gw-1},(_,i)=>t.gx+1+i);
+  return []; }
 // Case posable ? (pas dans un couloir, pas dans la colonne du milieu d'une zone)
 function usable(x,y){ if(inAisle(x,y)) return false; const z=zoneAt([x,y]); return !z || faceCols(z).includes(x); }
 function zoneCells(t){
   const ak=JSON.stringify(S.aisles.map(a=>[a.gx,a.gy,a.gw,a.gh,a.kind])); if(ak!==zkey){ zcache={}; zkey=ak; }
   const k=[t.gx,t.gy,t.gw,t.gh].join(",");
   if(zcache[k]) return zcache[k];
-  const list=[], cols=faceCols(t);
+  const list=[], cols=faceCols(t).concat(backCols(t));
   for(let y=t.gy;y<t.gy+t.gh;y++) for(const x of cols){ if(x<0||y<0||x>=FLOOR.w||y>=FLOOR.h||inAisle(x,y)) continue; list.push([x,y,cols.indexOf(x)+1]); }
   list.sort((a,b)=>(a[2]-b[2])||(a[1]-b[1])||(a[0]-b[0]));   // une ligne après l'autre, du fond (haut) vers le passage
   const idx={}; list.forEach((c,i)=>{ idx[c[0]+","+c[1]]=i+1; });
@@ -657,7 +662,11 @@ function zoneCells(t){
 function barRect(c){ const z=zoneAt(c); if(!z) return {x:c[0],y:c[1],w:1,h:1};
   const f=zoneFaces(z);
   if(f.l&&f.r&&z.gw>1){ const hw=z.gw/2; return c[0]===z.gx ? {x:z.gx,y:c[1],w:hw,h:1} : {x:z.gx+hw,y:c[1],w:hw,h:1}; }
-  return {x:z.gx,y:c[1],w:z.gw,h:1}; }
+  if(!f.l&&!f.r) return {x:c[0],y:c[1],w:1,h:1};
+  const fc=faceCols(z)[0];   // ligne de face : toute la largeur, sauf si des lignes de derrière sont utilisées sur la même rangée
+  if(c[0]===fc && !backCols(z).some(x=>mapOcc.has(x+","+c[1]))) return {x:z.gx,y:c[1],w:z.gw,h:1};
+  return {x:c[0],y:c[1],w:1,h:1}; }
+let mapOcc=new Set();
 // Décalage automatique : on repose TOUTES les commandes du jour, zone par zone, dans l'ordre d'arrivée.
 // Chaque client reste sur UNE ligne droite (face à un couloir) ; si une zone déborde, la ligne s'allonge en LONGUEUR et
 // la zone voisine (en dessous) se décale. Si la ligne est pleine jusqu'en bas, le client prend la place libre la plus proche.
@@ -673,13 +682,17 @@ function layoutAll(extra, excludeId){
   for(const g of Object.values(groups)){
     g.sort((a,b)=>a.gy-b.gy);
     for(const z of g){
-      const cols=faceCols(z), load={}; cols.forEach(x=>load[x]=0);
+      const fc=faceCols(z), bc=backCols(z), load={}; fc.concat(bc).forEach(x=>load[x]=0);
       for(const o of list.filter(o=>zoneOf(o)===z)){
         const n=Math.max(1,Math.min(o.places||1,8));
-        const x=[...cols].sort((a,b)=>load[a]-load[b]||cols.indexOf(a)-cols.indexOf(b))[0];
-        let y=Math.max(cursor[x]||0, z.gy); const cells=[];
-        for(;y<FLOOR.h && cells.length<n;y++) if(usableY(x,y) && !occ.has(key(x,y))) cells.push([x,y]);
-        if(cells.length<n){ over.push({o,z,n}); continue; }
+        const tryCol=x=>{ let y=Math.max(cursor[x]||0, z.gy); const cells=[];
+          for(;y<FLOOR.h && cells.length<n;y++) if(usableY(x,y) && !occ.has(key(x,y))) cells.push([x,y]);
+          return cells.length<n ? null : {cells,y,x}; };
+        let got=null;
+        for(const x of [...fc].sort((a,b)=>load[a]-load[b]||fc.indexOf(a)-fc.indexOf(b))){ const r=tryCol(x); if(r){ got=r; break; } }
+        if(!got) for(const x of bc){ const r=tryCol(x); if(r){ got=r; break; } }
+        if(!got){ over.push({o,z,n}); continue; }
+        const {cells,y,x}=got;
         cells.forEach(c=>occ.add(key(c[0],c[1]))); cursor[x]=y; load[x]+=n; res.set(o.id,cells);
       }
     }
@@ -835,6 +848,7 @@ function mapSvg(o){
     if(!(isL && a===ell.h)) s+=`<text transform="translate(${cx} ${ty})${vert?" rotate(-90)":""}" y="${(fs*.36).toFixed(2)}" text-anchor="middle" font-size="${fs.toFixed(2)}" font-weight="800" letter-spacing="${ls}" fill="${mach?"#fff":"var(--ink-2)"}"${mach?` stroke="#35424D" stroke-width="${(fs*.2).toFixed(2)}" paint-order="stroke"`:""} pointer-events="none" style="${FONT}">${esc(label)}</text>`;
   });
   // zones des tours
+  mapOcc=new Set(); S.orders.forEach(od=>(od.cells||[]).forEach(c=>mapOcc.add(c[0]+","+c[1])));
   const ER=effRects(), zr=t=>ER[t.name]||t;
   for(const t0 of act){ const t=zr(t0);
     const on=target && t.name===target.name, dim=target && !on, sel=o.sel && o.sel.kind==="zone" && o.sel.name===t.name;
@@ -1694,7 +1708,7 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-07-c";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+const BUILD="2026-12-07-d";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
 async function checkBuild(){ try{ if(cur) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
