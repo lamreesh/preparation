@@ -721,19 +721,22 @@ function layoutAll(extra, excludeId){
 }
 // Zones « qui se décalent » : si une zone déborde sur la suivante, la suivante descend et la dernière se rétrécit (dessin du plan)
 function effRects(){
-  const R={}, groups={}; activeTours().forEach(t=>{ (groups[t.gx+","+t.gw]=groups[t.gx+","+t.gw]||[]).push(t); });
+  const list=[], main={}, groups={}; activeTours().forEach(t=>{ (groups[t.gx+","+t.gw]=groups[t.gx+","+t.gw]||[]).push(t); });
+  const cnt=new Map();   // "x" -> y -> {zone:n}
+  S.orders.forEach(o=>(o.cells||[]).forEach(c=>{ const k=c[0]+","+c[1]; cnt.set(k,(cnt.get(k)||[]).concat(o.tour)); }));
   for(const g of Object.values(groups)){
-    g.sort((a,b)=>a.gy-b.gy); const bottom=Math.max(...g.map(t=>t.gy+t.gh)); let start=g[0].gy;
-    g.forEach((t,k)=>{
-      const nat=t.gy+t.gh; let occ=0;
-      S.orders.forEach(o=>{ if(o.tour===t.name) (o.cells||[]).forEach(c=>{ if(c[0]>=t.gx && c[0]<t.gx+t.gw) occ=Math.max(occ,c[1]+1); }); });
-      const top=Math.max(t.gy,start), last=k===g.length-1;
-      const end=last ? bottom : Math.min(bottom-2*(g.length-1-k), Math.max(nat, occ));
-      const st=Math.min(top, bottom-2*(g.length-k));
-      const e2=Math.max(end,st+2); R[t.name]={...t, gy:st, gh:e2-st}; start=e2;
-    });
+    const y0=Math.min(...g.map(t=>t.gy)), y1=Math.max(...g.map(t=>t.gy+t.gh)), cols=[...new Set(g.flatMap(t=>faceCols(t)))];
+    const nat=y=>g.find(t=>y>=t.gy && y<t.gy+t.gh) || g[g.length-1];
+    const owner=[]; for(let y=y0;y<y1;y++){
+      const n={}; cols.forEach(x=>(cnt.get(x+","+y)||[]).forEach(z=>{ n[z]=(n[z]||0)+1; }));
+      let best=null; Object.keys(n).forEach(z=>{ if(!best || n[z]>n[best]) best=z; });
+      owner[y-y0]=(best && activeTours().some(t=>t.name===best)) ? best : nat(y).name; }
+    let i=0; while(i<owner.length){ let j=i; while(j<owner.length && owner[j]===owner[i]) j++;
+      const t=g.find(z=>z.name===owner[i]) || activeTours().find(z=>z.name===owner[i]);
+      const r={...t, gx:g[0].gx, gw:g[0].gw, gy:y0+i, gh:j-i}; list.push(r);
+      if(!main[t.name] || r.gh>main[t.name].gh) main[t.name]=r; i=j; }
   }
-  return R;
+  return {list, main};
 }
 // Prévision pour une nouvelle commande (ou une commande déplacée vers un autre tour)
 function allocCells(tourName, places, excludeId){
@@ -853,8 +856,8 @@ function mapSvg(o){
   });
   // zones des tours
   mapOcc=new Set(); S.orders.forEach(od=>(od.cells||[]).forEach(c=>mapOcc.add(c[0]+","+c[1])));
-  const ER=effRects(), zr=t=>ER[t.name]||t;
-  for(const t0 of act){ const t=zr(t0);
+  const ER=effRects();
+  for(const t of ER.list){
     const on=target && t.name===target.name, dim=target && !on, sel=o.sel && o.sel.kind==="zone" && o.sel.name===t.name;
     s+=`<rect${(o.click||o.pick)?` data-z="${esc(t.name)}" style="cursor:pointer"`:""} x="${t.gx+.08}" y="${t.gy+.08}" width="${Math.max(.2,t.gw-.16)}" height="${Math.max(.2,t.gh-.16)}" rx=".3" fill="${t.color}" fill-opacity="${on?.2:dim?.06:.15}" stroke="${t.color}" stroke-opacity="${dim?.3:1}" stroke-width="${on||sel?.16:.07}"${sel?' stroke-dasharray=".5 .3"':""}/>`;
   }
@@ -865,11 +868,11 @@ function mapSvg(o){
   }
   // commandes déjà posées
   for(const od of S.orders){ if(od.id===o.skip) continue; const t=tourOf(od.tour), dim=target && t.name!==target.name;
-    for(const c of od.cells||[]){ const ext=!inRect(zr(t),c);
+    for(const c of od.cells||[]){ const ext=!ER.list.some(r=>r.name===t.name && inRect(r,c));
       const br=barRect(c);
       s+=`<rect x="${br.x+.05}" y="${br.y+.05}" width="${br.w-.1}" height=".9" rx=".1" fill="${t.color}" fill-opacity="${dim?.22:.55}"${ext?` stroke="${t.color}" stroke-width=".08" stroke-dasharray=".16 .1"`:""} pointer-events="none"/>`; } }
   // noms des zones
-  for(const t0 of act){ const t=zr(t0);
+  for(const t of Object.values(ER.main)){
     if(target && t.name===target.name && tc.length) continue;
     // zone étroite et haute : le nom est écrit à la verticale, plus grand
     const cw=Math.max(3,t.name.length*.5), fh=Math.min(.95, t.gh*.6, (t.gw-.4)/cw), fv=Math.min(.95, t.gw*.6, (t.gh-.4)/cw);
@@ -1712,7 +1715,7 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-07-e";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+const BUILD="2026-12-07-f";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
 async function checkBuild(){ try{ if(cur) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
