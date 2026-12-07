@@ -720,22 +720,35 @@ function layoutAll(extra, excludeId){
   return res;
 }
 // Zones « qui se décalent » : si une zone déborde sur la suivante, la suivante descend et la dernière se rétrécit (dessin du plan)
-function effRects(){
-  const list=[], main={}, groups={}; activeTours().forEach(t=>{ (groups[t.gx+","+t.gw]=groups[t.gx+","+t.gw]||[]).push(t); });
-  const cnt=new Map();   // "x" -> y -> {zone:n}
-  S.orders.forEach(o=>(o.cells||[]).forEach(c=>{ const k=c[0]+","+c[1]; cnt.set(k,(cnt.get(k)||[]).concat(o.tour)); }));
-  for(const g of Object.values(groups)){
+function effRects(extra){
+  const list=[], main={}, groups={}; const act=activeTours(); act.forEach(t=>{ (groups[t.gx+","+t.gw]=groups[t.gx+","+t.gw]||[]).push(t); });
+  const cnt=new Map();
+  const add=(tour,cells)=>(cells||[]).forEach(c=>{ const k=c[0]+","+c[1]; cnt.set(k,(cnt.get(k)||[]).concat(tour)); });
+  S.orders.forEach(o=>add(o.tour,o.cells)); if(extra) add(extra.tour,extra.cells);
+  const G=Object.values(groups).map(g=>{
     const y0=Math.min(...g.map(t=>t.gy)), y1=Math.max(...g.map(t=>t.gy+t.gh)), cols=[...new Set(g.flatMap(t=>faceCols(t)))];
     const nat=y=>g.find(t=>y>=t.gy && y<t.gy+t.gh) || g[g.length-1];
+    const occ=y=>cols.reduce((n,x)=>n+(cnt.get(x+","+y)||[]).length,0);
     const owner=[]; for(let y=y0;y<y1;y++){
       const n={}; cols.forEach(x=>(cnt.get(x+","+y)||[]).forEach(z=>{ n[z]=(n[z]||0)+1; }));
       let best=null; Object.keys(n).forEach(z=>{ if(!best || n[z]>n[best]) best=z; });
-      owner[y-y0]=(best && activeTours().some(t=>t.name===best)) ? best : nat(y).name; }
-    let i=0; while(i<owner.length){ let j=i; while(j<owner.length && owner[j]===owner[i]) j++;
-      const t=g.find(z=>z.name===owner[i]) || activeTours().find(z=>z.name===owner[i]);
-      const r={...t, gx:g[0].gx, gw:g[0].gw, gy:y0+i, gh:j-i}; list.push(r);
-      if(!main[t.name] || r.gh>main[t.name].gh) main[t.name]=r; i=j; }
+      owner[y-y0]=(best && act.some(t=>t.name===best)) ? best : nat(y).name; }
+    return {g,y0,y1,owner,occ};
+  });
+  // une zone qui n'a plus aucune ligne est déplacée de l'autre côté du couloir (3 cases, là où c'est le plus libre)
+  const need=act.filter(t=>!G.some(q=>q.owner.filter(z=>z===t.name).length>=3));
+  for(const t of need){
+    const home=G.find(q=>q.g.includes(t));
+    const tgt=G.filter(q=>q!==home).sort((a,b)=>Math.abs(a.g[0].gx-t.gx)-Math.abs(b.g[0].gx-t.gx))[0]; if(!tgt) continue;
+    const h=Math.min(3,tgt.owner.length); let best=null;
+    tgt.fixed=tgt.fixed||new Set();
+    for(let i=0;i+h<=tgt.owner.length;i++){ let n=0, bad=false; for(let k=0;k<h;k++){ n+=tgt.occ(tgt.y0+i+k); if(tgt.fixed.has(i+k)) bad=true; } if(bad) continue; const key=[n,-i]; if(!best||cmpKey(key,best.key)<0) best={key,i}; }
+    if(best) for(let k=0;k<h;k++){ tgt.owner[best.i+k]=t.name; tgt.fixed.add(best.i+k); }
   }
+  for(const q of G){ const {owner,y0}=q; let i=0; while(i<owner.length){ let j=i; while(j<owner.length && owner[j]===owner[i]) j++;
+      const t=act.find(z=>z.name===owner[i]);
+      const r={...t, gx:q.g[0].gx, gw:q.g[0].gw, gy:y0+i, gh:j-i}; list.push(r);
+      if(!main[t.name] || r.gh>main[t.name].gh) main[t.name]=r; i=j; } }
   return {list, main};
 }
 // Prévision pour une nouvelle commande (ou une commande déplacée vers un autre tour)
@@ -766,12 +779,13 @@ function numsText(ns){ ns=[...ns].sort((a,b)=>a-b); if(!ns.length) return "—";
 function placeInfo(tourName, cells){
   const t=tourOf(tourName);
   if(!cells || !cells.length) return {text:"—", own:true, zone:t.name, over:false, nums:"—"};
-  const z=inRect(t,cells[0]) ? t : zoneAt(cells[0]);
-  if(!z) return {text:"à côté", own:false, zone:null, over:true, nums:""};
-  const zc=zoneCells(z), ns=cells.filter(c=>inRect(z,c)).map(c=>zc.idx[c[0]+","+c[1]]).filter(Boolean);
+  const ER=effRects({tour:tourName,cells}), r=ER.list.find(r=>inRect(r,cells[0]));
+  if(!r) return {text:"à côté", own:false, zone:null, over:true, nums:""};
+  const fc=faceCols(r), idx=c=>{ const k=fc.indexOf(c[0]); return (k<0?0:k)*r.gh+(c[1]-r.gy)+1; };
+  const ns=cells.filter(c=>inRect(r,c)).map(idx);
   let nums=numsText(ns); if(ns.length<cells.length) nums+=" + à côté";
-  const own=z.name===t.name;
-  return {text: own?nums:z.name+" "+nums, own, zone:z.name, over:!own || ns.length<cells.length, nums};
+  const own=r.name===t.name;
+  return {text: own?nums:r.name+" "+nums, own, zone:r.name, over:!own || ns.length<cells.length, nums};
 }
 const orderLabel = o => placeInfo(o.tour,o.cells).text;
 
@@ -856,7 +870,7 @@ function mapSvg(o){
   });
   // zones des tours
   mapOcc=new Set(); S.orders.forEach(od=>(od.cells||[]).forEach(c=>mapOcc.add(c[0]+","+c[1])));
-  const ER=effRects();
+  const ER=effRects(target&&tc.length?{tour:target.name,cells:tc}:null);
   for(const t of ER.list){
     const on=target && t.name===target.name, dim=target && !on, sel=o.sel && o.sel.kind==="zone" && o.sel.name===t.name;
     s+=`<rect${(o.click||o.pick)?` data-z="${esc(t.name)}" style="cursor:pointer"`:""} x="${t.gx+.08}" y="${t.gy+.08}" width="${Math.max(.2,t.gw-.16)}" height="${Math.max(.2,t.gh-.16)}" rx=".3" fill="${t.color}" fill-opacity="${on?.2:dim?.06:.15}" stroke="${t.color}" stroke-opacity="${dim?.3:1}" stroke-width="${on||sel?.16:.07}"${sel?' stroke-dasharray=".5 .3"':""}/>`;
@@ -1715,7 +1729,7 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-07-f";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+const BUILD="2026-12-07-j";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
 async function checkBuild(){ try{ if(cur) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
