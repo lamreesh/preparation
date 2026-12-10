@@ -1,6 +1,6 @@
 {
-  "name": "Préparation des commandes",
-  "short_name": "Préparation",
+  "name": "Livraison – préparation et preuve",
+  "short_name": "Livraison",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

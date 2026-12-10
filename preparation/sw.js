@@ -1,6 +1,6 @@
-// Appli Préparation : garde la page et l'icône (les données viennent toujours du serveur)
-const CACHE = "prep-v34";
-const CORE = ["./", "index.html", "manifest.json", "fonts/archivo.woff2", "icons/icon-192.png", "icons/apple-touch-icon.png"];
+// Appli Livraison (préparation + preuve de livraison) : garde la page, le module PDF et les polices (les données viennent toujours du serveur)
+const CACHE = "prep-v35";
+const CORE = ["./", "index.html", "manifest.json", "jspdf.umd.min.js", "fonts/archivo.woff2", "fonts/kufi-arabic.woff2", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("prep-") && k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", e => {

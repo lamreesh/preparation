@@ -9,10 +9,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Préparation">
-<title>Préparation commandes</title>
+<meta name="apple-mobile-web-app-title" content="Livraison">
+<title>Livraison</title>
 <style>
 @font-face{font-family:"Archivo";src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:"Kufi";src:url(fonts/kufi-arabic.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
 :root{
   --bar:#FFFFFF; --bar-ink:#0D2238; --bar-soft:#5A6B7D; --bar-line:#DCE3EA;
   --bg:#F3F6F9; --surface:#FFFFFF; --surface-2:#F5F8FB; --ink:#14283C; --ink-2:#5A6B7D; --line:#DCE3EA;
@@ -20,7 +21,7 @@
   --ok:#14804A; --ok-soft:#E3F4EA; --bad:#C0362C; --bad-soft:#FCEAE8;
   --floor:#FAFBFC; --floor-line:#E7ECF1; --hero:#FFFFFF;
   --machine:#8E9AA6;
-  --font:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font:"Archivo","Kufi",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --r:16px; --shadow:0 1px 2px rgba(20,40,60,.05),0 4px 14px rgba(20,40,60,.06);
   color-scheme:light;
 }
@@ -42,7 +43,9 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .av{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;flex:none;text-transform:uppercase}
 .who{flex:1;min-width:0}
 .who .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
-.who .st{font-size:.78rem;color:var(--bar-soft);display:flex;align-items:center;gap:6px}
+.who .st{font-size:.78rem;color:var(--bar-soft);display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
+.who .st .sttx{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.who .st .tag{flex:none}
 .dot{width:8px;height:8px;border-radius:50%;background:#3DC67E;flex:none}
 .dot.off{background:#FF6B5E}
 .tag{font-size:.68rem;font-weight:800;border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--ink-2)}
@@ -267,6 +270,118 @@ ol.how .btn{margin-top:6px}
 .lb{position:fixed;inset:0;z-index:70;background:#000;display:flex;align-items:center;justify-content:center;overflow:auto}
 .lb img{max-width:100%;max-height:100%;object-fit:contain}
 .lb .ib{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:10px;color:#fff;background:rgba(255,255,255,.14)}
+
+/* ---------- Livraison : la preuve de livraison du chauffeur ---------- */
+.lv-hero{background:var(--tc,#fff);color:var(--tink,var(--ink));border-bottom:0;padding:4px 0 18px}
+.lv-tl{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-top:10px}
+.lv-tl small{display:block;font-weight:700;font-size:.86rem;opacity:.85;margin-bottom:2px}
+.lv-tn{font-size:2.6rem;text-transform:uppercase;word-break:break-word}
+.lv-tl .btn{background:rgba(255,255,255,.92);color:var(--ink);border-color:transparent;flex:none}
+.lv-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.lv-pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;background:rgba(255,255,255,.92);color:var(--ink);font-size:.82rem;font-weight:700}
+.lv-pill .d{width:8px;height:8px;border-radius:50%;background:#9AA7B4}
+.lv-pill.ok .d{background:#2FB566} .lv-pill.bad .d{background:#E5483B}
+.lv-prog{display:flex;gap:5px;margin-top:14px}
+.lv-prog i{flex:1;height:6px;border-radius:3px;background:var(--tsoft,rgba(0,0,0,.12))}
+.lv-prog i.on{background:var(--tink,var(--ink))}
+.lv-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);margin-top:12px;position:relative}
+.lv-lab{display:flex;align-items:baseline;gap:6px;font-weight:800;margin-bottom:8px}
+.req{color:var(--bad)}
+.lv-lab .opt{font-weight:500;color:var(--ink-2);font-size:.85rem}
+.lv-inp{display:flex;background:var(--surface-2);border:1.5px solid var(--line);border-radius:12px;padding:0 12px}
+.lv-inp:focus-within{border-color:var(--ink)}
+.lv-inp textarea{flex:1;min-width:0;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;font-size:1.05rem;line-height:1.4;padding:12px 0;outline:none;resize:vertical;min-height:84px}
+.lv-inp textarea.one{min-height:0;resize:none;overflow:hidden;font-weight:700;font-size:1.15rem}
+.lv-card .qsug{top:auto;margin-top:4px;position:relative}
+.lv-ocr{font-size:.86rem;color:var(--ink-2);margin-top:8px;min-height:1.2em}
+.lv-ocr:empty{min-height:0;margin:0}
+.lv-help{display:flex;gap:12px;align-items:flex-start;margin-top:10px;padding:12px;border-radius:12px;background:var(--accent-soft);font-size:.88rem;line-height:1.4}
+.lv-help svg.i{width:26px;height:26px;margin-top:2px}
+.lv-help b{display:block;margin-bottom:2px}
+.lv-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.lv-chips:empty{display:none}
+.lv-chips .chip{height:auto;min-height:38px;padding:6px 12px;white-space:normal;text-align:start;font-size:.9rem}
+.lv-cat{padding:14px}
+.lv-cath{display:flex;align-items:center;gap:12px}
+.lv-catic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:var(--accent-soft);color:var(--ink);flex:none;position:relative}
+.lv-cat.done .lv-catic{background:var(--ok-soft);color:var(--ok)}
+.lv-catic .ck{position:absolute;bottom:-4px;inset-inline-end:-4px;width:20px;height:20px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;border:2px solid var(--surface)}
+.lv-catic .ck svg.i{width:12px;height:12px;stroke-width:3.2}
+.lv-catt{flex:1;min-width:0}
+.lv-catn{font-weight:800;font-size:1.06rem}
+.lv-cats{font-size:.84rem;color:var(--ink-2)}
+.lv-cats.req{color:var(--bad);font-weight:700}
+.lv-catname{width:100%;border:0;border-bottom:1.5px dashed var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:800;font-size:1.06rem;padding:2px 0 3px;outline:none}
+.lv-catname:focus{border-bottom-color:var(--accent)}
+.lv-catdel{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:var(--bad);background:var(--bad-soft);flex:none}
+.lv-thumbs{display:flex;gap:8px;overflow-x:auto;margin:12px -2px 0;padding:2px 2px 4px;scrollbar-width:none}
+.lv-thumbs:empty{display:none}
+.lv-th{flex:none;width:84px;height:84px;padding:0;overflow:hidden;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);position:relative}
+.lv-th img{width:100%;height:100%;object-fit:cover;display:block}
+.lv-th.pend img{opacity:.5}
+.lv-th.pend::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid rgba(255,255,255,.6);border-top-color:var(--accent);animation:sp .8s linear infinite}
+.lv-acts{display:grid;grid-template-columns:1.35fr 1fr;gap:8px;margin-top:12px}
+.lv-acts label{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 8px;font-weight:800;font-size:.95rem;border-radius:12px;cursor:pointer;position:relative;text-align:center}
+.lv-cam{background:var(--accent);color:var(--accent-ink)}
+.lv-gal{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.lv-addfree{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border-radius:var(--r);border:2px dashed var(--line);color:var(--ink-2);font-weight:700;margin-top:12px}
+.lv-addfree:active{background:var(--surface-2)}
+.lv-dock{position:sticky;bottom:calc(63px + env(safe-area-inset-bottom,0px));z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 6px;margin-top:14px}
+.lv-note{font-size:.86rem;color:var(--ink-2);text-align:center;margin:0 0 8px;min-height:1.2em}
+#lvSend{min-height:62px;font-size:1.15rem}
+.lv-quiet{border:0!important;background:none!important;color:var(--ink-2);min-height:42px;margin-top:2px}
+.lv-langb{display:flex;align-items:center;gap:5px;height:38px;padding:0 10px;border-radius:999px;border:1.5px solid var(--line);font-weight:800;font-size:.82rem;flex:none}
+.lv-langb svg.i{width:18px;height:18px}
+.appbar .ib .bdg{top:3px;left:auto;right:1px}
+.lv-langmenu{position:fixed;top:calc(62px + env(safe-area-inset-top,0px));right:12px;z-index:45;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px rgba(20,40,60,.2);overflow:hidden;min-width:210px}
+.lv-langmenu button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;text-align:start;padding:14px 16px;font-weight:700}
+.lv-langmenu button + button{border-top:1px solid var(--line)}
+.lv-langmenu button.on{background:var(--surface-2)}
+.lv-langmenu small{font-weight:800;color:var(--ink-2)}
+.lv-item{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:var(--shadow)}
+.lv-item .row{display:flex;align-items:flex-start;gap:12px}
+.lv-item .st{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--accent-soft);color:var(--ink)}
+.lv-item.sent .st{background:var(--ok-soft);color:var(--ok)}
+.lv-item .n{font-weight:800}
+.lv-item .m{font-size:.84rem;color:var(--ink-2)}
+.lv-tag{display:inline-block;font-size:.74rem;font-weight:700;border-radius:6px;padding:2px 7px;margin-top:6px;background:var(--surface-2);color:var(--ink-2)}
+.lv-item .b{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.lv-item .b button{display:flex;align-items:center;gap:6px;min-height:42px;padding:0 12px;border-radius:11px;font-weight:700;font-size:.88rem;background:var(--surface-2);border:1px solid var(--line)}
+.lv-item .b .go{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.lv-item .b .x{color:var(--bad);background:var(--bad-soft);border-color:transparent}
+.lv-item .b svg.i{width:17px;height:17px}
+.lv-empty{color:var(--ink-2);text-align:center;padding:36px 16px}
+.lv-empty svg.i{width:60px;height:60px;color:var(--line);display:block;margin:0 auto 10px}
+.lv-over{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:28px}
+.lv-over .stamp{width:132px;height:132px;color:var(--ok);margin-bottom:16px;stroke-width:1.9}
+.lv-over .logo{width:96px;height:96px;margin-bottom:16px}
+.lv-over .s1{font-size:1.15rem;color:var(--ink-2)}
+.lv-over .s2{font-size:2.6rem;word-break:break-word;max-width:100%}
+.lv-over .s3{color:var(--ok);font-weight:800;margin-top:6px;min-height:1.4em}
+.lv-over .btn{min-width:260px;margin-top:24px}
+@media (prefers-reduced-motion:no-preference){
+  .lv-over .stamp,.lv-over .logo{animation:stampIn .5s cubic-bezier(.2,1.4,.4,1) both}
+  .lv-over .s1,.lv-over .s2,.lv-over .s3,.lv-over .btn{animation:upIn .4s .15s ease-out both}
+}
+@keyframes stampIn{from{opacity:0;transform:scale(1.5) rotate(12deg)}to{opacity:1;transform:none}}
+@keyframes upIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.lvlb{position:fixed;inset:0;z-index:70;background:#000;display:flex;flex-direction:column}
+.lvlb img{flex:1;min-height:0;width:100%;object-fit:contain}
+.lvlb .bar{display:flex;gap:8px;align-items:center;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));color:#fff;background:#0b0b0b}
+.lvlb .bar span{flex:1;font-weight:700}
+.lvlb .bar button{display:flex;align-items:center;gap:6px;min-height:46px;padding:0 14px;border-radius:12px;font-weight:700}
+.lvlb .del{color:#FF8A80;background:rgba(255,138,128,.14)}
+.lvlb .cls{background:#fff;color:#000}
+/* équipe (admin) */
+.acc{flex-wrap:wrap}
+.acc .tx{flex:1 1 0}
+.acc .pw{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86rem;color:var(--ink-2);margin-top:2px}
+.acc .seg{flex:1 1 100%;margin:4px 0 2px 40px}
+.acc .del{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:var(--bad);background:var(--bad-soft);flex:none}
+/* placer à la main */
+.pickhint{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface);border:1.5px dashed var(--ink-2);font-weight:700;font-size:.92rem}
+.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sec-t .r15{font-weight:600;color:var(--ink-2);font-size:.8rem}
 </style>
 </head>
 <body>
@@ -291,6 +406,19 @@ ol.how .btn{margin-top:6px}
   <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.2 4.7 4.7 0 0 0 7 18.5z"/><path d="M12 15.5v-6M9.5 12l2.5-2.5 2.5 2.5"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h4l2 2.5h7A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h4"/></symbol>
+  <symbol id="i-pat" viewBox="0 0 24 24"><path d="M3.5 15.5C5 9.5 8.5 6.5 12 6.5s7 3 8.5 9"/><path d="M8 16c.8-3 2.2-4.8 4-4.8s3.2 1.8 4 4.8"/><path d="M3.5 15.5l3 2.2M20.5 15.5l-3 2.2M12 11.2v-4.7"/></symbol>
+  <symbol id="i-kk" viewBox="0 0 24 24"><path d="M4.5 9.5h11.5v4.2a5 5 0 0 1-5 5h-1.5a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.6a2.4 2.4 0 0 1 0 4.8H16"/><path d="M8 3.5c-.7 1 .7 1.8 0 3M11.5 3.5c-.7 1 .7 1.8 0 3"/></symbol>
+  <symbol id="i-sand" viewBox="0 0 24 24"><path d="M3 11l9-6 9 6z"/><path d="M4 14.5c2.7 1 5.3-1 8 0s5.3-1 8 0"/><path d="M3 18.5h18"/></symbol>
+  <symbol id="i-pain" viewBox="0 0 24 24"><path d="M4.5 11.5a7.5 4.5 0 0 1 15 0V18a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z"/><path d="M9 8.7l1.2 3.3M12.3 8.2v3.6M15.6 8.7l-1.2 3.3"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13.5l2.2-8h11.6l2.2 8V19H4z"/><path d="M4 13.5h4.5l1.2 2.2h4.6l1.2-2.2H20"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 10h8M8 14h5"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5V4a1.5 1.5 0 0 1 3 0v6.5"/><path d="M14 10.5V5.5a1.5 1.5 0 0 1 3 0v8"/><path d="M8 13l-1.3-1.6a1.6 1.6 0 0 0-2.5 2l3.3 4.6A6 6 0 0 0 12.4 20H13a4 4 0 0 0 4-4v-2.5"/></symbol>
+  <symbol id="i-stamp" viewBox="0 0 120 120"><g transform="rotate(-12 60 60)"><circle cx="60" cy="60" r="53" stroke-width="5.5"/><circle cx="60" cy="60" r="43" stroke-width="2.2" stroke-dasharray="3.5 5.5"/><path d="M39 61.5l14 14 28-30" stroke-width="10"/></g></symbol>
   <symbol id="i-logo" viewBox="0 0 64 64"><rect x="0" y="0" width="64" height="64" rx="16" fill="#F2A900" stroke="none"/><path d="M14 24h28v26H14z M14 32.5h28 M14 41h28" fill="none" stroke="#0D2238" stroke-width="3.4" stroke-linejoin="round"/><circle cx="46" cy="18" r="10" fill="#fff" stroke="none"/><path d="M42 14l8 8M50 14l-8 8" stroke="#0D2238" stroke-width="3.2" stroke-linecap="round"/></symbol>
 </svg>
 
@@ -298,8 +426,8 @@ ol.how .btn{margin-top:6px}
 <div id="login" class="login" hidden>
   <div class="lbox">
     <svg width="64" height="64"><use href="#i-logo"/></svg>
-    <h1 class="h">Préparation des commandes</h1>
-    <p>Connecte-toi avec le même compte que l'appli « Preuve de livraison ».</p>
+    <h1 class="h">Livraison</h1>
+    <p>Préparation des commandes et preuve de livraison. Connecte-toi avec ton compte : l'admin a choisi ton rôle (préparateur ou chauffeur).</p>
     <label class="fld"><span>Nom</span><input class="inp" id="lu" autocomplete="username" autocapitalize="off"></label>
     <label class="fld"><span>Mot de passe</span><input class="inp" id="lp" type="password" autocomplete="current-password"></label>
     <button class="btn pri full" id="btnLogin">Se connecter</button>
@@ -312,6 +440,8 @@ ol.how .btn{margin-top:6px}
   <header class="appbar">
     <div class="av" id="av"></div>
     <div class="who"><div class="nm" id="nm"></div><div class="st" id="st"></div></div>
+    <button class="ib" id="lvInbox" hidden data-lv-aria="myDeliveries" aria-label="Mes livraisons"><svg class="i"><use href="#i-inbox"/></svg><span class="bdg" id="lvBadge" hidden></span></button>
+    <button class="lv-langb" id="lvLangBtn" hidden aria-haspopup="true" aria-label="Langue"><svg class="i"><use href="#i-globe"/></svg><span id="lvLangCode">FR</span></button>
     <button class="ib" id="btnRef" aria-label="Actualiser"><svg class="i"><use href="#i-ref"/></svg></button>
     <button class="ib" id="btnOut" aria-label="Se déconnecter"><svg class="i"><use href="#i-out"/></svg></button>
   </header>
@@ -328,9 +458,9 @@ ol.how .btn{margin-top:6px}
         </div>
       </div></div>
       <div class="wrap">
-        <a class="qbar apk" id="apkBar" hidden href="../android/Preparation.apk" download><svg class="i"><use href="#i-cam"/></svg><div class="tx"><b>Lecture du bon plus précise avec l'appli Android</b><br>Comme l'appli Preuve de livraison. Touche ici pour la télécharger.</div></a>
+        <a class="qbar apk" id="apkBar" hidden href="../android/Preparation.apk" download><svg class="i"><use href="#i-cam"/></svg><div class="tx"><b>Lecture du bon plus précise avec l'appli Android</b><br>Touche ici pour la télécharger.</div></a>
         <div class="qbar" id="qBar" hidden><svg class="i"><use href="#i-cloud"/></svg><div class="tx" id="qTxt"></div><button class="btn sm" id="qGo">Réessayer</button></div>
-        <div class="sec-t">Plan du jour</div>
+        <div class="sec-t">Plan du jour <span class="r15">se vide chaque jour à 15 h</span></div>
         <div class="map home" id="homeMap"></div>
         <div class="sec-t">Posées aujourd'hui <small id="nPrep"></small></div>
         <div id="prepList"></div>
@@ -350,6 +480,49 @@ ol.how .btn{margin-top:6px}
       </div></div>
       <div class="chips" id="tourChips"></div>
       <div class="wrap" id="drvBody"></div>
+    </section>
+
+    <!-- Livraison : preuve de livraison (chauffeur) -->
+    <section id="v-liv" hidden>
+      <div id="lvTourScr">
+        <div class="hero"><div class="wrap">
+          <h1 class="h" data-lv="chooseTour">Choisis ton tour</h1>
+          <p data-lv="chooseTourSub">Il restera choisi jusqu'à ce que tu le changes.</p>
+        </div></div>
+        <div class="wrap"><div class="tiles" id="lvTours" style="margin-top:16px"></div></div>
+      </div>
+      <div id="lvMain" hidden>
+        <div class="hero lv-hero" id="lvHero"><div class="wrap">
+          <div class="lv-tl">
+            <div style="min-width:0"><small id="lvDate"></small><div class="h lv-tn" id="lvTour"></div></div>
+            <button class="btn sm" id="lvChange"><svg class="i"><use href="#i-swap"/></svg><span data-lv="changeTour">Changer</span></button>
+          </div>
+          <div class="lv-meta"><span class="lv-pill" id="lvGps"><span class="d"></span><span id="lvGpsTx"></span></span><span class="lv-pill" id="lvProgTx"></span></div>
+          <div class="lv-prog" id="lvProg"></div>
+        </div></div>
+        <div class="wrap">
+          <div class="lv-card">
+            <label class="lv-lab" for="lvClient"><span data-lv="client">Nom du client</span><span class="req">*</span></label>
+            <div class="lv-inp"><textarea id="lvClient" class="one" rows="1" data-lv-ph="clientPh" autocomplete="off" autocapitalize="words" spellcheck="false" dir="auto" enterkeyhint="done"></textarea></div>
+            <div class="qsug" id="lvSug" role="listbox" hidden></div>
+            <div class="lv-help" id="lvHelp" hidden><svg class="i"><use href="#i-scan"/></svg><div><b data-lv="scanTitle"></b><span data-lv="scanSteps"></span></div></div>
+            <button class="btn full" id="lvScan" type="button" style="margin-top:10px" hidden><svg class="i"><use href="#i-scan"/></svg><span data-lv="scanBtn"></span></button>
+            <div class="lv-ocr" id="lvOcr"></div>
+            <div class="lv-chips" id="lvChips"></div>
+          </div>
+          <div id="lvCats"></div>
+          <button class="lv-addfree" id="lvFree"><svg class="i"><use href="#i-plus"/></svg><span data-lv="addFree">Ajouter une photo libre</span></button>
+          <div class="lv-card">
+            <label class="lv-lab" for="lvObs"><span data-lv="obs">Observations</span><span class="opt" data-lv="optional">facultatif</span></label>
+            <div class="lv-inp"><textarea id="lvObs" rows="3" data-lv-ph="obsPh" dir="auto"></textarea></div>
+          </div>
+          <div class="lv-dock">
+            <p class="lv-note" id="lvNote"></p>
+            <button class="btn pri full" id="lvSend" disabled><svg class="i"><use href="#i-send"/></svg><span data-lv="send">Envoyer la preuve</span></button>
+            <button class="btn full lv-quiet" id="lvReset" data-lv="newDelivery">Nouvelle livraison</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- Admin -->
@@ -397,7 +570,7 @@ ol.how .btn{margin-top:6px}
         </div>
         <div id="a-set" hidden>
           <div class="sec-t">Équipe <small id="nAcc"></small></div>
-          <p class="note" style="margin:-4px 2px 10px">Les <b>préparateurs</b> scannent et posent les commandes. Les <b>chauffeurs</b> peuvent seulement chercher et voir les bons (lecture seule).</p>
+          <p class="note" style="margin:-4px 2px 10px">C'est toi qui choisis le rôle de chacun ; il ne peut pas le changer. Les <b>préparateurs</b> scannent et posent les commandes. Les <b>chauffeurs</b> font la preuve de livraison et voient les commandes et le plan, sans rien changer. Chacun reste connecté jusqu'à « Se déconnecter ».</p>
           <div class="list" id="accList"></div>
           <div class="form">
             <h3>Ajouter un compte</h3>
@@ -431,9 +604,10 @@ ol.how .btn{margin-top:6px}
     </section>
   </main>
   <nav class="tabs" id="tabs">
-    <button data-v="prep"><svg class="i"><use href="#i-box"/></svg>Préparer</button>
-    <button data-v="drv"><svg class="i"><use href="#i-truck"/></svg>Chauffeur</button>
-    <button data-v="adm" id="tabAdm" hidden><svg class="i"><use href="#i-gear"/></svg>Admin<span class="bdg" id="admN" hidden></span></button>
+    <button data-v="prep" hidden><svg class="i"><use href="#i-box"/></svg><span data-lv="tabPrep">Préparer</span></button>
+    <button data-v="liv" hidden><svg class="i"><use href="#i-truck"/></svg><span data-lv="tabLiv">Livraison</span><span class="bdg" id="livN" hidden></span></button>
+    <button data-v="drv"><svg class="i"><use href="#i-search"/></svg><span data-lv="tabCmd">Commandes</span></button>
+    <button data-v="adm" id="tabAdm" hidden><svg class="i"><use href="#i-gear"/></svg><span data-lv="tabAdm">Admin</span><span class="bdg" id="admN" hidden></span></button>
   </nav>
 </div>
 
@@ -465,7 +639,7 @@ ol.how .btn{margin-top:6px}
         <div class="lbl">Place prise par la commande</div>
         <div class="seg in" id="plSize"><button data-p="1">1 place</button><button data-p="2">2</button><button data-p="3">3</button><button data-p="4">4</button></div>
       </div>
-      <div class="acts o6"><button class="btn" id="plTourBtn"><svg class="i"><use href="#i-swap"/></svg>Changer de tour</button></div>
+      <div class="acts o6"><button class="btn" id="plHand"><svg class="i"><use href="#i-hand"/></svg>Autre place : je la touche sur le plan</button><button class="btn" id="plTourBtn"><svg class="i"><use href="#i-swap"/></svg>Changer de tour</button></div>
     </div>
     <div class="map o4" id="plMap"></div>
   </div>
@@ -532,6 +706,36 @@ ol.how .btn{margin-top:6px}
 
 <div class="lb" id="lb" hidden><img id="lbImg" alt=""><button class="ib" id="lbClose" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button></div>
 
+<!-- ===== Livraison : mes livraisons (brouillons / envoyés) ===== -->
+<div class="sheet" id="lvDrawer" hidden>
+  <div class="sh-head">
+    <button class="ib" id="lvDrBack" aria-label="Retour"><svg class="i"><use href="#i-back"/></svg></button>
+    <h2 data-lv="myDeliveries">Mes livraisons</h2>
+  </div>
+  <div class="sh-body">
+    <div class="seg" style="margin-top:0"><button class="on" id="lvTabDr"><span data-lv="drafts">Brouillons</span> <span id="lvNDr"></span></button><button id="lvTabOut"><span data-lv="sent">Envoyés</span> <span id="lvNOut"></span></button></div>
+    <div id="lvList" style="margin-top:14px"></div>
+    <button class="btn pri full" id="lvSendAll" style="margin-top:6px"><svg class="i"><use href="#i-send"/></svg><span data-lv="sendAll">Envoyer tous les brouillons</span></button>
+  </div>
+</div>
+<!-- ===== Livraison : une photo en grand ===== -->
+<div class="lvlb" id="lvLb" hidden>
+  <img id="lvLbImg" alt="">
+  <div class="bar"><span id="lvLbCap"></span>
+    <button class="del" id="lvLbDel"><svg class="i" style="width:18px;height:18px"><use href="#i-trash"/></svg><span data-lv="delete">Supprimer</span></button>
+    <button class="cls" id="lvLbClose" data-lv="close">Fermer</button></div>
+</div>
+<!-- ===== Livraison : confirmation / bienvenue ===== -->
+<div class="lv-over" id="lvOver" hidden>
+  <svg class="i stamp" id="lvOvStamp" viewBox="0 0 120 120"><use href="#i-stamp"/></svg>
+  <svg class="logo" id="lvOvLogo" viewBox="0 0 64 64" hidden><use href="#i-logo"/></svg>
+  <div class="s1" id="lvOv1"></div>
+  <div class="s2 h" id="lvOv2"></div>
+  <div class="s3" id="lvOv3"></div>
+  <button class="btn pri" id="lvOvBtn" hidden></button>
+</div>
+<div class="lv-langmenu" id="lvLangMenu" hidden></div>
+
 <div class="wait" id="wait" hidden>
   <img id="waitImg" alt="">
   <div class="spin"></div>
@@ -576,7 +780,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad = n => String(n).padStart(2,"0");
 const hm = iso => { if(!iso) return ""; const d=new Date(iso); return isNaN(d) ? "" : pad(d.getHours())+":"+pad(d.getMinutes()); };
-const todayIso = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+// Journée de travail : de 15 h à 15 h. À 15 h le plan se vide ; la date est celle de la livraison (comme pr_today() sur le serveur)
+const todayIso = () => { const d=new Date(Date.now()+9*3600e3); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
 function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
@@ -611,11 +816,14 @@ const acred = () => ({a_user:me.user, a_pass:me.pass});
 
 /* ================= Données ================= */
 let me=null, S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}, synced=false, drvTour=lsGet("pr_drv_tour"), adminTab="cli", lastHash="", syncing=false, admPending=false;
-let cur=null, dt=null, ce=null, planSel=null, planDraft=null;
+let cur=null, dt=null, ce=null, planSel=null, planDraft=null, lastSync=0;
 const photoCache={};
+// Le rôle est choisi par l'admin (serveur) : l'utilisateur ne peut pas le changer
 const myRole = () => S.me || (me && me.role==="admin" ? "admin" : (me && me.prole) || "driver");
 const canPrep = () => ["admin","preparer"].includes(myRole());
 const isAdmin = () => myRole()==="admin";
+const isDriver = () => myRole()==="driver";
+const canLiv = () => isDriver() || isAdmin();
 const activeTours = () => S.tours.filter(t=>t.active!==false);
 const tourOf = n => S.tours.find(t=>t.name===n) || {name:n||UNK, color:"#607D8B", gx:0, gy:0, gw:4, gh:2, active:true};
 const ordersOfTour = n => S.orders.filter(o=>o.tour===n);
@@ -668,20 +876,25 @@ function effRects(extra, skipId){
     g.sort((a,b)=>a.gy-b.gy);
     const y0=Math.min(...g.map(t=>t.gy)), y1=Math.max(...g.map(t=>t.gy+t.gh)), cols=[...new Set(g.flatMap(t=>faceCols(t)))];
     const occ=y=>cols.reduce((n,x)=>n+(cnt.get(x+","+y)||[]).length,0);
-    const last={}; g.forEach(t=>{ last[t.name]=0; });
-    ords.forEach(o=>{ if(last[o.tour]===undefined) return; (o.cells||[]).forEach(c=>{ if(cols.includes(c[0]) && c[1]>=y0 && c[1]<y1) last[o.tour]=Math.max(last[o.tour],c[1]+1); }); });
+    const rowT=y=>{ const z=new Set(); cols.forEach(x=>(cnt.get(x+","+y)||[]).forEach(n=>z.add(n))); return z; };
     let rem=g.slice(), band=null;
     for(;;){
       band={}; let cur=y0;
       rem.forEach((t,k)=>{ const st=Math.max(cur,t.gy); const lastZ=k===rem.length-1;
-        const en=lastZ ? y1 : Math.min(y1, Math.max(st+mn(t), t.gy+t.gh, last[t.name])); band[t.name]=[st,Math.max(en,st+1)]; cur=en; });
+        let en=lastZ ? y1 : Math.min(y1, Math.max(st+mn(t), t.gy+t.gh));
+        if(!lastZ) while(en<y1){ const r=rowT(en); if(r.size && [...r].every(n=>n===t.name)) en++; else break; }   // ses commandes juste après elle, sans trou
+        band[t.name]=[st,Math.max(en,st+1)]; cur=en; });
       const lz=rem[rem.length-1];
       if(rem.length>1 && (band[lz.name][1]-band[lz.name][0]<mn(lz))) rem.pop(); else break;
     }
     const owner=[]; for(let y=y0;y<y1;y++){ const t=rem.find(t=>y>=band[t.name][0] && y<band[t.name][1]); owner[y-y0]=(t||rem[rem.length-1]).name; }
-    // commandes d'un autre tour posées de ce côté (leur ligne était pleine) : dessinées à leur nom
-    for(let y=y0;y<y1;y++){ const n={}; cols.forEach(x=>(cnt.get(x+","+y)||[]).forEach(z=>{ if(!g.some(t=>t.name===z) && act.some(t=>t.name===z)) n[z]=(n[z]||0)+1; }));
-      let best=null; Object.keys(n).forEach(z=>{ if(!best||n[z]>n[best]) best=z; }); if(best) owner[y-y0]=best; }
+    // commandes d'un autre tour posées au bout d'une zone de ce côté (leur ligne était pleine) : dessinées à leur nom.
+    // Posées à la main au milieu d'une zone, elles restent dans cette zone (bord en pointillés) : ses numéros ne changent pas.
+    const foreign=y=>{ const n={}; cols.forEach(x=>(cnt.get(x+","+y)||[]).forEach(z=>{ if(!g.some(t=>t.name===z) && act.some(t=>t.name===z)) n[z]=(n[z]||0)+1; }));
+      let best=null; Object.keys(n).forEach(z=>{ if(!best||n[z]>n[best]) best=z; }); return best; };
+    const own0=owner.slice();
+    for(let i=own0.length-1;i>=0;i--){ if(i<own0.length-1 && own0[i+1]===own0[i]) continue;      // i : dernière rangée d'une zone
+      for(let k=i;k>=0 && own0[k]===own0[i];k--){ const f=foreign(y0+k); if(!f) break; owner[k]=f; } }
     return {g,y0,y1,owner,occ,fixed:new Set()};
   });
   // une zone qui n'a plus assez de place dans sa ligne passe de l'autre côté (là où elle a déjà des commandes, sinon le plus libre)
@@ -703,7 +916,7 @@ function effRects(extra, skipId){
 }
 // Où poser une nouvelle commande, SANS JAMAIS déplacer une commande déjà posée :
 // 1) dans la zone du tour (telle qu'elle est dessinée), en ligne droite, du fond vers le passage ;
-// 2) zone pleine : la ligne s'allonge vers le passage, si les places juste après sont libres ;
+// 2) zone pleine : la ligne sort de la zone, en bas ou en haut, là où il reste le plus de places libres juste après ;
 // 3) sinon en face, de l'autre côté du même couloir, en partant du passage ;
 // 4) sinon la ligne libre la plus proche, en partant du passage ; 5) en dernier recours, les places libres les plus proches.
 function allocCells(tourName, places, excludeId){
@@ -718,11 +931,19 @@ function allocCells(tourName, places, excludeId){
   for(const r of mine) for(const x of faceCols(r)){
     if(home(r)){ for(let s=r.gy;s+n<=r.gy+r.gh;s++) if(runOk(x,s)) return run(x,s); }
     else { for(let s=r.gy+r.gh-n;s>=r.gy;s--) if(runOk(x,s)) return run(x,s); } }
+  // zone pleine : la ligne sort de la zone, en bas (vers le passage) ou en haut, du côté où il reste le plus de places libres
+  // juste après ; on ne saute jamais par-dessus un autre tour
+  let ext=null; const room=(x,s,d)=>{ let k=0; while(k<FLOOR.h && free(x,s+d*k)) k++; return k; };
   for(const r of mine.filter(home)) for(const x of faceCols(r)){
-    let s0=r.gy+r.gh; while(s0>r.gy && free(x,s0-1)) s0--;
-    if(s0>r.gy && who.get(x+","+(s0-1))!==z.name) continue;   // on ne saute jamais par-dessus un autre tour
-    if(runOk(x,s0)) return run(x,s0);
+    let s0=r.gy+r.gh; while(who.get(x+","+s0)===z.name) s0++;
+    if(s0===r.gy+r.gh) while(s0>r.gy && free(x,s0-1)) s0--;
+    if(!(s0>r.gy && who.get(x+","+(s0-1))!==z.name) && runOk(x,s0)){ const k=room(x,s0,1); if(!ext || k>ext.k) ext={x, s:s0, k}; }
+    let e=r.gy; while(e<r.gy+r.gh && free(x,e)) e++;
+    if(e<r.gy+r.gh && who.get(x+","+e)!==z.name) continue;
+    while(e>0 && who.get(x+","+(e-1))===z.name) e--;
+    if(e-n>=0 && runOk(x,e-n)){ const k=room(x,e-1,-1); if(!ext || k>ext.k) ext={x, s:e-n, k}; }
   }
+  if(ext) return run(ext.x, ext.s);
   const f=zoneFaces(z), fc=faceCols(z), hx=fc[0], sides=[];
   if(f.r) sides.push({ax:fc[fc.length-1]+1, dir:1});
   if(f.l) sides.push({ax:fc[0]-1, dir:-1});
@@ -768,7 +989,7 @@ const orderLabel = o => placeInfo(o.tour,o.cells).text;
 async function sync(){
   if(!me || syncing) return; syncing=true;
   try{
-    const j=await rpc("pr_sync",cred());
+    const j=await rpc("pr_sync",cred()); lastSync=Date.now();
     const before=myRole();
     S={tours:j.tours||[], clients:j.clients||[], orders:(j.orders||[]).map(fixOrder), aisles:j.aisles||[], settings:j.settings||{}, me:j.me||null};
     if(me && S.me && me.prole!==S.me){ me.prole=S.me; lsSet("pr_session",me); }
@@ -782,7 +1003,7 @@ async function sync(){
   syncing=false;
 }
 const ROLE_TAG = {admin:"ADMIN", preparer:"PRÉPARATEUR", driver:"CHAUFFEUR"};
-function setNet(ok){ $("st").innerHTML=`<span class="dot${ok?"":" off"}"></span>${ok?"À jour · "+hm(new Date().toISOString()):"Pas de réseau"}${me?` <span class="tag">${ROLE_TAG[myRole()]||""}</span>`:""}`; }
+function setNet(ok){ $("st").innerHTML=`<span class="dot${ok?"":" off"}"></span><span class="sttx">${ok?"À jour · "+hm(new Date().toISOString()):"Pas de réseau"}</span>${me?`<span class="tag">${ROLE_TAG[myRole()]||""}</span>`:""}`; }
 
 /* ================= Dessin du plan (avec le X) ================= */
 let mapN=0;
@@ -881,9 +1102,17 @@ function mapSvg(o){
       let tx=barRect(c0).x+barRect(c0).w/2-tw/2, ty=c0[1]-th-.35; if(ty<-.6) ty=c0[1]+1.35; tx=Math.max(-.6,Math.min(W+.6-tw,tx));
       s+=`<g pointer-events="none"><rect x="${tx}" y="${ty}" width="${tw}" height="${th}" rx=".32" fill="var(--ink)"/><text x="${tx+tw/2}" y="${ty+th/2+fs*.36}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="var(--surface)" style="${FONT};font-stretch:80%">${esc(lab)}</text></g>`; }
   }
+  // placer à la main : chaque place libre devient une case à toucher (pointillés)
+  if(o.pickCell){
+    const taken=new Set(); S.orders.forEach(od=>{ if(od.id!==o.skip) (od.cells||[]).forEach(c=>taken.add(c[0]+","+c[1])); });
+    tc.forEach(c=>taken.add(c[0]+","+c[1]));
+    for(let x=0;x<W;x++) for(let y=0;y<H;y++){ if(!usable(x,y) || taken.has(x+","+y)) continue; const br=barRect([x,y]);
+      s+=`<rect data-c="${x},${y}" x="${br.x+.22}" y="${y+.1}" width="${Math.max(.3,br.w-.44)}" height=".8" rx=".12" fill="var(--surface)" fill-opacity=".55" stroke="var(--ink)" stroke-opacity=".55" stroke-width=".06" stroke-dasharray=".18 .12" style="cursor:pointer"/>`; }
+  }
   s+=`</svg>`;
   if(target && tc.length){ const pi=placeInfo(target.name,tc);
-    s+=`<div class="leg">Zone <b>${esc(target.name)}</b> : les places se remplissent en ligne droite, face au couloir, du fond vers le passage.${o.pick?' Touche une autre couleur pour changer de zone.':''}${pi.over?" Zone pleine : la commande va juste après ou en face, de l'autre côté du couloir (bord en pointillés).":""}</div>`; }
+    s+= o.pickCell ? `<div class="leg">Touche une case en pointillés : la commande sera posée là (une place = une case, en ligne droite).</div>`
+      : `<div class="leg">Zone <b>${esc(target.name)}</b> : les places se remplissent en ligne droite, face au couloir, du fond vers le passage.${o.pick?' Touche une autre couleur pour changer de zone.':''}${pi.over?" Zone pleine : la commande sort de sa zone, en haut ou en bas, ou va en face, de l'autre côté du couloir (bord en pointillés).":""}</div>`; }
   return s;
 }
 
@@ -945,8 +1174,9 @@ function matchName(name){
   const exact = sc[0] && sc[0].s>=1 && (!sc[1] || sc[0].s-sc[1].s>=0.15) ? sc[0].c : null;
   return {exact, near: sc.filter(x=>x.s>=0.45 && x.c!==exact).slice(0,3).map(x=>x.c)};
 }
-let ocrToken=0, ocrTimer=null;
+let ocrToken=0, ocrTimer=null, ocrFor=null;   // ocrFor : « prep » (préparateur) ou « liv » (preuve de livraison)
 function runOcr(dataUrl){
+  ocrFor="prep";
   const tk=++ocrToken; clearTimeout(ocrTimer);
   ocrTimer=setTimeout(()=>{ if(tk===ocrToken) window.onOcrError(); },30000);
   const b64=dataUrl.split(",")[1];
@@ -957,12 +1187,14 @@ function runOcr(dataUrl){
     .catch(()=>{ if(tk===ocrToken) window.onOcrError(); });
 }
 window.onOcrResult=function(items){
+  if(ocrFor==="liv"){ ocrFor=null; LIV.ocrResult(items); return; }
   if(!cur || !cur.reading) return;
   clearTimeout(ocrTimer); ocrToken++; cur.reading=false;
   const r=analyze(items); setClient(r.client, r);
   $("wait").hidden=true; openPlace();
 };
 window.onOcrError=function(){
+  if(ocrFor==="liv"){ ocrFor=null; LIV.ocrError(); return; }
   clearTimeout(ocrTimer); ocrToken++;
   if(!cur || !cur.reading) return; cur.reading=false;
   setClient(null,{conf:"unknown", guess:"", code:"", alts:[], failed:true});
@@ -999,7 +1231,10 @@ function dupsOf(){ if(!cur) return []; return S.orders.filter(o=> (cur.client &&
 function renderPlace(){
   if(!cur) return;
   const t=tourOf(cur.tour), known=!!cur.client;
-  cur.pred=allocCells(t.name, cur.places, null);
+  // place choisie à la main (le préparateur a trouvé une place libre) : on la garde tant qu'elle est libre
+  if(cur.hand && cur.handAt){ const c=runFrom(cur.handAt[0], cur.handAt[1], cur.places);
+    if(c) cur.handCells=c; else { cur.handAt=null; cur.handCells=null; toast("Cette place n'est plus libre : touche une autre place.",3500); } }
+  cur.pred = cur.hand && cur.handCells ? cur.handCells : allocCells(t.name, cur.places, null);
   const pi=placeInfo(t.name, cur.pred);
   const top=$("plTop"); top.style.background=t.color; top.style.color=inkFor(t.color);
   $("plTour").textContent=t.name; $("plSlot").textContent=pi.text; $("plSlot").classList.toggle("long", pi.text.length>8);
@@ -1017,6 +1252,8 @@ function renderPlace(){
   if(known && cur.conf==="check") w.push(["", "Pas sûr à 100 % : vérifie que c'est bien ce client."]);
   if(known && cur.tour!==cur.client.tour) w.push(["", esc(`Tour changé pour aujourd'hui (d'habitude : ${cur.client.tour}).`)]);
   if(!cur.pred.length) w.push(["bad", "Plus aucune place libre sur le plan."]);
+  else if(cur.hand) w.push(["", cur.handCells ? esc(`Place choisie à la main : ${pi.zone ? "zone "+pi.zone+", " : ""}place ${pi.nums}.`)
+                                              : "Touche sur le plan une place libre (case en pointillés) : la commande sera posée là."]);
   else if(pi.over) w.push(["", pi.zone && !pi.own ? esc(`La zone ${t.name} est pleine : pose la commande dans la zone ${pi.zone}, place ${pi.nums} (juste à côté).`)
                                                   : "La zone est pleine : pose la commande juste à côté (bord en pointillés sur le plan)."]);
   const d=dupsOf();
@@ -1036,11 +1273,27 @@ function renderPlace(){
     cur.alts.forEach(c=>{ const b=document.createElement("button"); b.className="chip"; b.innerHTML=`<i style="background:${esc(tourOf(c.tour).color)}"></i>${esc(c.name)}`;
       b.onpointerdown=e=>e.preventDefault();
       b.onclick=()=>{ setClient(c,{conf:"ok"}); renderPlace(); }; al.appendChild(b); }); }
-  $("plMap").innerHTML=mapSvg({tour:t.name, cells:cur.pred, pick:true});
+  $("plMap").innerHTML=mapSvg({tour:t.name, cells:cur.pred, pick:!cur.hand, pickCell:!!cur.hand});
   $("plMap").querySelectorAll("[data-z]").forEach(g=>g.onclick=()=>{ const n=g.getAttribute("data-z"); if(cur && n!==cur.tour){ cur.tour=n; renderPlace(); toast("Zone choisie : "+n); } });
+  $("plMap").querySelectorAll("[data-c]").forEach(g=>g.onclick=()=>{ if(!cur) return; const [x,y]=g.getAttribute("data-c").split(",").map(Number);
+    if(!runFrom(x,y,cur.places)){ toast(`Pas assez de place ici pour ${plural(cur.places,"place")} en ligne droite.`,3500); return; }
+    cur.handAt=[x,y]; renderPlace(); });
+  $("plHand").classList.toggle("on", !!cur.hand);
+  $("plHand").innerHTML = cur.hand ? `${ico("i-back")}Revenir à la place proposée` : `${ico("i-hand")}Autre place : je la touche sur le plan`;
   $("plOk").disabled=!(known || (cur.name||"").trim()) || !cur.pred.length;
 }
 function openPlace(){ renderPlace(); if($("place").hidden) openSheet("place"); sync(); }
+// Place touchée à la main : n places en ligne droite qui contiennent la case touchée (d'abord vers le passage)
+function runFrom(x,y,n){
+  n=Math.max(1,Math.min(n||1,8));
+  const taken=new Set(); S.orders.forEach(o=>(o.cells||[]).forEach(c=>taken.add(c[0]+","+c[1])));
+  const ok=(xx,yy)=>usable(xx,yy) && !taken.has(xx+","+yy);
+  for(let off=0;off<n;off++){ const s=y-off; let good=true; for(let i=0;i<n;i++) if(!ok(x,s+i)){ good=false; break; }
+    if(good) return Array.from({length:n},(_,i)=>[x,s+i]); }
+  return null;
+}
+$("plHand").onclick=()=>{ if(!cur) return; cur.hand=!cur.hand; cur.handAt=null; cur.handCells=null; renderPlace();
+  if(cur.hand) setTimeout(()=>$("plMap").scrollIntoView({behavior:"smooth", block:"center"}),50); };
 document.querySelectorAll("#plSize button").forEach(b=>b.onclick=()=>{ if(!cur) return; cur.places=+b.dataset.p; renderPlace(); });
 function showSug(){
   const el=$("plSug"), q=$("plNameIn").value.trim();
@@ -1355,6 +1608,647 @@ $("q").onfocus=showQSug; $("q").onblur=()=>{ $("qSug").hidden=true; };
 $("q").onkeydown=e=>{ if(e.key==="Enter"){ $("qSug").hidden=true; $("q").blur(); } };
 $("qClr").onclick=()=>{ $("q").value=""; $("qSug").hidden=true; renderDrv(); $("q").focus(); };
 
+/* ================= Livraison : preuve de livraison (chauffeur) ================= */
+// Ancienne appli « Preuve de livraison », maintenant dans la même appli : photos horodatées + GPS, PDF, envoi par e-mail,
+// brouillons quand il n'y a pas de réseau, 4 langues. Le nom du client est lu sur le bon et reconnu dans la liste des clients.
+const LIV=(function(){
+const LANGS = {fr:"Français", en:"English", nl:"Nederlands", ar:"العربية"};
+const LOCALE = {fr:"fr-BE", en:"en-GB", nl:"nl-BE", ar:"ar"};
+const I18N = {
+fr:{scanTitle:"Lire le nom avec l'iPhone",scanSteps:"Touche le champ, puis l'icône « Scanner du texte » du clavier (ou reste appuyé sur le champ). Vise le nom du client sur le bon et touche « Insérer ».",scanBtn:"Scanner le nom du client",addPhoto:"Ajouter photo",addFree:"Ajouter une photo libre",freePhoto:"Photo libre",freeName:"Nom de la photo",delField:"Supprimer ce champ",confirmDelField:"Supprimer « {n} » et ses photos ?",obs:"Observations",optional:"facultatif",obsPh:"Écris une remarque sur la livraison…",appName:"Preuve de livraison",loginSub:"Connecte-toi pour commencer ta tournée.",username:"Nom d'utilisateur",password:"Mot de passe",login:"Se connecter",logout:"Déconnexion",showPw:"Afficher le mot de passe",
+ errEmpty:"Entre ton nom et ton mot de passe.",errNoConf:"La base des comptes n'est pas encore configurée (clé Supabase manquante).",errServer:"Erreur du serveur : ",
+ errOffline:"Pas d'internet. Ce compte doit d'abord se connecter une fois avec internet sur ce téléphone.",errWrong:"Nom ou mot de passe incorrect.",sessionEnded:"Ton compte a été modifié ou supprimé. Reconnecte-toi.",
+ welcome:"Bienvenue",admin:"Administration",adminSub:"Gère les comptes des chauffeurs.",addDriver:"Ajouter un chauffeur",name:"Nom",add:"Ajouter",accounts:"Comptes",loading:"Chargement…",noAccounts:"Aucun compte.",
+ delete:"Supprimer",confirmDelDriver:"Supprimer le chauffeur « {n} » ?",driverDeleted:"Chauffeur supprimé",errorPrefix:"Erreur : ",noNet:"Pas d'internet.",
+ loadAccErr:"Pas d'internet : impossible de charger les comptes.",addRule:"Nom : 2 caractères minimum. Mot de passe : 4 minimum.",driverAdded:"Chauffeur « {n} » ajouté ✔",
+ useApp:"Utiliser l'appli (choisir un tour)",chooseTour:"Choisis ton tour",chooseTourSub:"Il restera choisi jusqu'à ce que tu le changes.",tourOf:"Tour {t}",changeTour:"Changer",
+ gpsSearch:"GPS…",gpsOn:"GPS ± {m} m",gpsOff:"Active la localisation",
+ client:"Nom du client",clientPh:"Lu sur le bon de livraison",ocrHint:"Prends la photo du bon : le nom sera lu automatiquement.",ocrReading:"Lecture du bon de livraison…",
+ ocrNone:"Aucun texte lu. Tape le nom du client ou reprends la photo plus nette.",ocrFound:"Nom lu sur le bon. Vérifie-le, ou touche la bonne ligne :",ocrPick:"Touche la ligne qui contient le nom du client :",
+ ocrFail:"Lecture impossible. Tape le nom du client.",typeClient:"Tape le nom du client.",send:"Envoyer la preuve",newDelivery:"Nouvelle livraison",confirmReset:"Effacer toutes les photos et recommencer ?",
+ lostPhotos:"Les photos de la livraison en cours seront perdues. Se déconnecter ?",
+ cat_bon:"Bon de livraison",cat_pat:"Pâtisserie",cat_kk:"Koffiekoek",cat_sand:"Sandwich",cat_pain:"Pain",required:"Obligatoire",empty:"Aucune photo",takePhoto:"Prendre photo",gallery:"Galerie",
+ bgWait:"Photos en cours de traitement ({n})…",needBon:"Prends au moins une photo du bon de livraison.",needClient:"Indique le nom du client.",ready:"Prêt : {n} au total",progress:"{n}/{m} catégories",
+ processing:"Traitement de la photo…",processingN:"Traitement de {n} photos…",saved1:"Photo enregistrée",savedN:"{n} photos enregistrées",readErr:"Impossible de lire la photo. Réessaie.",
+ close:"Fermer",confirmDelPhoto:"Supprimer « {n} » ?",noPdfModule:"Le module PDF est absent de l'appli.",pdfErr:"Erreur lors de la création du PDF.",sendNA:"Envoi non disponible ici.",
+ sendingNow:"Envoi en cours…",okBg:"Preuve enregistrée ✔",okBgSub:"Envoi en cours en arrière-plan…",okSent:"Preuve envoyée",okDraft:"Enregistrée dans les brouillons",okDraftSub:"Elle partira toute seule dès que le réseau revient.",okNext:"Livraison suivante",sentDraftOk:"Envoyé ✔ {c}",
+ sendFail:"Envoi impossible : ",notConfigured:"Envoi automatique non configuré.",retryLater:"Pas d'internet. Réessaie plus tard.",
+ sendingC:"Envoi : {c}…",myDeliveries:"Mes livraisons",drafts:"Brouillons",sent:"Envoyés",sendAll:"Envoyer tous les brouillons",noDrafts:"Aucun brouillon : tout a été envoyé.",noSent:"Aucun envoi pour l'instant.",
+ created:"créé le {d}",sentOn:"envoyé le {d}",tagCopy:"Copie : envoi manuel",tagAuto:"Part automatiquement dès qu'il y a internet",sendBtn:"Envoyer",openPdf:"PDF",
+ confirmDelDraft:"Supprimer le brouillon « {c} » ? Il ne sera jamais envoyé.",copy:"Créer une copie",copied:"Copie enregistrée dans les brouillons ✔",openNA:"Ouverture non disponible ici.",
+ netBack:"Internet revenu : envoi des brouillons…",netGone:"Pas d'internet : les livraisons iront dans les brouillons.",denied:"Accès refusé.",exists:"Ce nom existe déjà.",noPdfApp:"Aucune appli pour lire les PDF sur ce téléphone.",language:"Langue"},
+en:{scanTitle:"Read the name with the iPhone",scanSteps:"Tap the field, then the keyboard’s “Scan Text” icon (or long-press the field). Point at the customer name on the note and tap “Insert”.",scanBtn:"Scan the customer name",addPhoto:"Add photo",addFree:"Add a free photo",freePhoto:"Free photo",freeName:"Photo name",delField:"Delete this field",confirmDelField:"Delete “{n}” and its photos?",obs:"Remarks",optional:"optional",obsPh:"Write a remark about the delivery…",appName:"Proof of delivery",loginSub:"Sign in to start your round.",username:"Username",password:"Password",login:"Sign in",logout:"Sign out",showPw:"Show password",
+ errEmpty:"Enter your username and password.",errNoConf:"The account database is not set up yet (Supabase key missing).",errServer:"Server error: ",
+ errOffline:"No internet. This account must sign in once with internet on this phone first.",errWrong:"Wrong username or password.",sessionEnded:"Your account was changed or deleted. Please sign in again.",
+ welcome:"Welcome",admin:"Administration",adminSub:"Manage the drivers' accounts.",addDriver:"Add a driver",name:"Name",add:"Add",accounts:"Accounts",loading:"Loading…",noAccounts:"No accounts.",
+ delete:"Delete",confirmDelDriver:"Delete driver “{n}”?",driverDeleted:"Driver deleted",errorPrefix:"Error: ",noNet:"No internet.",
+ loadAccErr:"No internet: cannot load the accounts.",addRule:"Name: at least 2 characters. Password: at least 4.",driverAdded:"Driver “{n}” added ✔",
+ useApp:"Use the app (choose a route)",chooseTour:"Choose your route",chooseTourSub:"It stays selected until you change it.",tourOf:"Route {t}",changeTour:"Change",
+ gpsSearch:"GPS…",gpsOn:"GPS ± {m} m",gpsOff:"Turn on location",
+ client:"Customer name",clientPh:"Read from the delivery note",ocrHint:"Take a photo of the note: the name will be read automatically.",ocrReading:"Reading the delivery note…",
+ ocrNone:"No text found. Type the customer name or retake a sharper photo.",ocrFound:"Name read from the note. Check it, or tap the right line:",ocrPick:"Tap the line with the customer name:",
+ ocrFail:"Could not read. Type the customer name.",typeClient:"Type the customer name.",send:"Send proof",newDelivery:"New delivery",confirmReset:"Delete all photos and start again?",
+ lostPhotos:"Photos of the current delivery will be lost. Sign out?",
+ cat_bon:"Delivery note",cat_pat:"Pastry",cat_kk:"Koffiekoek",cat_sand:"Sandwich",cat_pain:"Bread",required:"Required",empty:"No photos",takePhoto:"Take photo",gallery:"Gallery",
+ bgWait:"Photos still processing ({n})…",needBon:"Take at least one photo of the delivery note.",needClient:"Enter the customer name.",ready:"Ready: {n} in total",progress:"{n}/{m} categories",
+ processing:"Processing photo…",processingN:"Processing {n} photos…",saved1:"Photo saved",savedN:"{n} photos saved",readErr:"Could not read the photo. Try again.",
+ close:"Close",confirmDelPhoto:"Delete “{n}”?",noPdfModule:"The PDF module is missing from the app.",pdfErr:"Error while creating the PDF.",sendNA:"Sending not available here.",
+ sendingNow:"Sending…",okBg:"Proof saved ✔",okBgSub:"Sending in the background…",okSent:"Proof sent",okDraft:"Saved in drafts",okDraftSub:"It will be sent automatically when the network is back.",okNext:"Next delivery",sentDraftOk:"Sent ✔ {c}",
+ sendFail:"Sending failed: ",notConfigured:"Automatic sending is not configured.",retryLater:"No internet. Try again later.",
+ sendingC:"Sending: {c}…",myDeliveries:"My deliveries",drafts:"Drafts",sent:"Sent",sendAll:"Send all drafts",noDrafts:"No drafts: everything has been sent.",noSent:"Nothing sent yet.",
+ created:"created {d}",sentOn:"sent {d}",tagCopy:"Copy: manual sending",tagAuto:"Sent automatically when internet is back",sendBtn:"Send",openPdf:"PDF",
+ confirmDelDraft:"Delete draft “{c}”? It will never be sent.",copy:"Create a copy",copied:"Copy saved in drafts ✔",openNA:"Opening not available here.",
+ netBack:"Internet is back: sending drafts…",netGone:"No internet: deliveries will go to drafts.",denied:"Access denied.",exists:"This name already exists.",noPdfApp:"No app to read PDFs on this phone.",language:"Language"},
+nl:{scanTitle:"Lees de naam met de iPhone",scanSteps:"Tik op het veld en dan op het pictogram „Scan tekst” van het toetsenbord (of houd het veld ingedrukt). Richt op de naam van de klant op de nota en tik op „Voeg in”.",scanBtn:"Naam van de klant scannen",addPhoto:"Foto toevoegen",addFree:"Vrije foto toevoegen",freePhoto:"Vrije foto",freeName:"Naam van de foto",delField:"Dit veld verwijderen",confirmDelField:"„{n}” en de foto's verwijderen?",obs:"Opmerkingen",optional:"optioneel",obsPh:"Schrijf een opmerking over de levering…",appName:"Leveringsbewijs",loginSub:"Meld je aan om je ronde te starten.",username:"Gebruikersnaam",password:"Wachtwoord",login:"Aanmelden",logout:"Afmelden",showPw:"Wachtwoord tonen",
+ errEmpty:"Vul je naam en wachtwoord in.",errNoConf:"De accountdatabase is nog niet ingesteld (Supabase-sleutel ontbreekt).",errServer:"Serverfout: ",
+ errOffline:"Geen internet. Dit account moet eerst één keer met internet aanmelden op deze telefoon.",errWrong:"Verkeerde naam of wachtwoord.",sessionEnded:"Je account werd gewijzigd of verwijderd. Meld je opnieuw aan.",
+ welcome:"Welkom",admin:"Beheer",adminSub:"Beheer de accounts van de chauffeurs.",addDriver:"Chauffeur toevoegen",name:"Naam",add:"Toevoegen",accounts:"Accounts",loading:"Laden…",noAccounts:"Geen accounts.",
+ delete:"Verwijderen",confirmDelDriver:"Chauffeur „{n}” verwijderen?",driverDeleted:"Chauffeur verwijderd",errorPrefix:"Fout: ",noNet:"Geen internet.",
+ loadAccErr:"Geen internet: accounts kunnen niet geladen worden.",addRule:"Naam: minstens 2 tekens. Wachtwoord: minstens 4.",driverAdded:"Chauffeur „{n}” toegevoegd ✔",
+ useApp:"App gebruiken (ronde kiezen)",chooseTour:"Kies je ronde",chooseTourSub:"Ze blijft gekozen tot je ze wijzigt.",tourOf:"Ronde {t}",changeTour:"Wijzigen",
+ gpsSearch:"GPS…",gpsOn:"GPS ± {m} m",gpsOff:"Zet locatie aan",
+ client:"Naam klant",clientPh:"Gelezen op de leveringsnota",ocrHint:"Neem een foto van de nota: de naam wordt automatisch gelezen.",ocrReading:"Leveringsnota lezen…",
+ ocrNone:"Geen tekst gelezen. Typ de naam van de klant of neem een scherpere foto.",ocrFound:"Naam gelezen op de nota. Controleer of tik op de juiste lijn:",ocrPick:"Tik op de lijn met de naam van de klant:",
+ ocrFail:"Lezen mislukt. Typ de naam van de klant.",typeClient:"Typ de naam van de klant.",send:"Bewijs versturen",newDelivery:"Nieuwe levering",confirmReset:"Alle foto's wissen en opnieuw beginnen?",
+ lostPhotos:"De foto's van de huidige levering gaan verloren. Afmelden?",
+ cat_bon:"Leveringsnota",cat_pat:"Gebak",cat_kk:"Koffiekoek",cat_sand:"Sandwich",cat_pain:"Brood",required:"Verplicht",empty:"Geen foto's",takePhoto:"Foto nemen",gallery:"Galerij",
+ bgWait:"Foto's worden nog verwerkt ({n})…",needBon:"Neem minstens één foto van de leveringsnota.",needClient:"Vul de naam van de klant in.",ready:"Klaar: {n} in totaal",progress:"{n}/{m} categorieën",
+ processing:"Foto verwerken…",processingN:"{n} foto's verwerken…",saved1:"Foto opgeslagen",savedN:"{n} foto's opgeslagen",readErr:"Foto kan niet gelezen worden. Probeer opnieuw.",
+ close:"Sluiten",confirmDelPhoto:"„{n}” verwijderen?",noPdfModule:"De PDF-module ontbreekt in de app.",pdfErr:"Fout bij het maken van de PDF.",sendNA:"Versturen hier niet beschikbaar.",
+ sendingNow:"Bezig met versturen…",okBg:"Bewijs opgeslagen ✔",okBgSub:"Wordt op de achtergrond verstuurd…",okSent:"Bewijs verstuurd",okDraft:"Opgeslagen bij de concepten",okDraftSub:"Het wordt automatisch verstuurd zodra er weer netwerk is.",okNext:"Volgende levering",sentDraftOk:"Verstuurd ✔ {c}",
+ sendFail:"Versturen mislukt: ",notConfigured:"Automatisch versturen is niet ingesteld.",retryLater:"Geen internet. Probeer later opnieuw.",
+ sendingC:"Versturen: {c}…",myDeliveries:"Mijn leveringen",drafts:"Concepten",sent:"Verstuurd",sendAll:"Alle concepten versturen",noDrafts:"Geen concepten: alles is verstuurd.",noSent:"Nog niets verstuurd.",
+ created:"gemaakt op {d}",sentOn:"verstuurd op {d}",tagCopy:"Kopie: handmatig versturen",tagAuto:"Gaat automatisch weg zodra er internet is",sendBtn:"Versturen",openPdf:"PDF",
+ confirmDelDraft:"Concept „{c}” verwijderen? Het wordt nooit verstuurd.",copy:"Kopie maken",copied:"Kopie opgeslagen bij de concepten ✔",openNA:"Openen hier niet beschikbaar.",
+ netBack:"Internet terug: concepten worden verstuurd…",netGone:"Geen internet: leveringen gaan naar de concepten.",denied:"Toegang geweigerd.",exists:"Deze naam bestaat al.",noPdfApp:"Geen app om PDF's te lezen op deze telefoon.",language:"Taal"},
+ar:{scanTitle:"اقرأ الاسم بالآيفون",scanSteps:"اضغط على الحقل، ثم على أيقونة «مسح النص» في لوحة المفاتيح (أو اضغط مطوّلاً على الحقل). وجّه الكاميرا نحو اسم الزبون على الوصل واضغط «إدراج».",scanBtn:"مسح اسم الزبون",addPhoto:"إضافة صورة",addFree:"إضافة صورة حرّة",freePhoto:"صورة حرّة",freeName:"اسم الصورة",delField:"حذف هذا الحقل",confirmDelField:"حذف «{n}» وصورها؟",obs:"ملاحظات",optional:"اختياري",obsPh:"اكتب ملاحظة حول التوصيل…",appName:"إثبات التسليم",loginSub:"سجّل الدخول لبدء جولتك.",username:"اسم المستخدم",password:"كلمة المرور",login:"تسجيل الدخول",logout:"تسجيل الخروج",showPw:"إظهار كلمة المرور",
+ errEmpty:"أدخل اسم المستخدم وكلمة المرور.",errNoConf:"قاعدة الحسابات غير مُعدّة بعد (مفتاح Supabase مفقود).",errServer:"خطأ في الخادم: ",
+ errOffline:"لا يوجد إنترنت. يجب أن يسجّل هذا الحساب الدخول مرة واحدة بالإنترنت على هذا الهاتف أولاً.",errWrong:"اسم المستخدم أو كلمة المرور غير صحيحة.",sessionEnded:"تم تعديل حسابك أو حذفه. سجّل الدخول من جديد.",
+ welcome:"مرحباً",admin:"الإدارة",adminSub:"إدارة حسابات السائقين.",addDriver:"إضافة سائق",name:"الاسم",add:"إضافة",accounts:"الحسابات",loading:"جارٍ التحميل…",noAccounts:"لا توجد حسابات.",
+ delete:"حذف",confirmDelDriver:"حذف السائق «{n}»؟",driverDeleted:"تم حذف السائق",errorPrefix:"خطأ: ",noNet:"لا يوجد إنترنت.",
+ loadAccErr:"لا يوجد إنترنت: تعذّر تحميل الحسابات.",addRule:"الاسم: حرفان على الأقل. كلمة المرور: 4 على الأقل.",driverAdded:"تمت إضافة السائق «{n}» ✔",
+ useApp:"استخدام التطبيق (اختيار جولة)",chooseTour:"اختر جولتك",chooseTourSub:"تبقى مختارة إلى أن تغيّرها.",tourOf:"جولة {t}",changeTour:"تغيير",
+ gpsSearch:"GPS…",gpsOn:"GPS ± {m} م",gpsOff:"شغّل الموقع",
+ client:"اسم الزبون",clientPh:"يُقرأ من وصل التسليم",ocrHint:"صوّر الوصل: سيُقرأ الاسم تلقائياً.",ocrReading:"جارٍ قراءة وصل التسليم…",
+ ocrNone:"لم يُقرأ أي نص. اكتب اسم الزبون أو أعد التصوير بوضوح أكبر.",ocrFound:"تمت قراءة الاسم من الوصل. تحقّق منه أو اضغط على السطر الصحيح:",ocrPick:"اضغط على السطر الذي يحتوي اسم الزبون:",
+ ocrFail:"تعذّرت القراءة. اكتب اسم الزبون.",typeClient:"اكتب اسم الزبون.",send:"إرسال الإثبات",newDelivery:"توصيل جديد",confirmReset:"حذف كل الصور والبدء من جديد؟",
+ lostPhotos:"ستُفقد صور التوصيل الحالي. هل تريد تسجيل الخروج؟",
+ cat_bon:"وصل التسليم",cat_pat:"حلويات",cat_kk:"كعك القهوة",cat_sand:"سندويتش",cat_pain:"خبز",required:"إلزامي",empty:"لا توجد صور",takePhoto:"التقاط صورة",gallery:"المعرض",
+ bgWait:"جارٍ معالجة الصور ({n})…",needBon:"التقط صورة واحدة على الأقل لوصل التسليم.",needClient:"أدخل اسم الزبون.",ready:"جاهز: {n} في المجموع",progress:"{n}/{m} فئات",
+ processing:"جارٍ معالجة الصورة…",processingN:"جارٍ معالجة {n} صور…",saved1:"تم حفظ الصورة",savedN:"تم حفظ {n} صور",readErr:"تعذّرت قراءة الصورة. حاول مجدداً.",
+ close:"إغلاق",confirmDelPhoto:"حذف «{n}»؟",noPdfModule:"وحدة PDF غير موجودة في التطبيق.",pdfErr:"خطأ أثناء إنشاء ملف PDF.",sendNA:"الإرسال غير متاح هنا.",
+ sendingNow:"جارٍ الإرسال…",okBg:"تم حفظ الإثبات ✔",okBgSub:"جارٍ الإرسال في الخلفية…",okSent:"تم إرسال الإثبات",okDraft:"حُفظ في المسودات",okDraftSub:"سيُرسل تلقائياً فور عودة الشبكة.",okNext:"التوصيل التالي",sentDraftOk:"تم الإرسال ✔ {c}",
+ sendFail:"تعذّر الإرسال: ",notConfigured:"الإرسال التلقائي غير مُعدّ.",retryLater:"لا يوجد إنترنت. حاول لاحقاً.",
+ sendingC:"إرسال: {c}…",myDeliveries:"توصيلاتي",drafts:"المسودات",sent:"المُرسلة",sendAll:"إرسال كل المسودات",noDrafts:"لا توجد مسودات: تم إرسال كل شيء.",noSent:"لم يُرسل شيء بعد.",
+ created:"أُنشئ في {d}",sentOn:"أُرسل في {d}",tagCopy:"نسخة: إرسال يدوي",tagAuto:"يُرسل تلقائياً عند توفّر الإنترنت",sendBtn:"إرسال",openPdf:"PDF",
+ confirmDelDraft:"حذف المسودة «{c}»؟ لن تُرسل أبداً.",copy:"إنشاء نسخة",copied:"حُفظت النسخة في المسودات ✔",openNA:"الفتح غير متاح هنا.",
+ netBack:"عاد الإنترنت: جارٍ إرسال المسودات…",netGone:"لا يوجد إنترنت: ستذهب التوصيلات إلى المسودات.",denied:"تم رفض الوصول.",exists:"هذا الاسم موجود مسبقاً.",noPdfApp:"لا يوجد تطبيق لقراءة PDF على هذا الهاتف.",language:"اللغة"}
+};
+Object.assign(I18N.fr,{tabPrep:"Préparer",tabLiv:"Livraison",tabCmd:"Commandes",tabAdm:"Admin",roleDriver:"Chauffeur",rolePrep:"Préparateur",roleAdmin:"Admin",clientKnown:"Client de la liste",noTours:"Les tours arrivent dès qu'il y a du réseau."});
+Object.assign(I18N.en,{tabPrep:"Prepare",tabLiv:"Delivery",tabCmd:"Orders",tabAdm:"Admin",roleDriver:"Driver",rolePrep:"Order picker",roleAdmin:"Admin",clientKnown:"Customer from the list",noTours:"Routes appear as soon as there is a network."});
+Object.assign(I18N.nl,{tabPrep:"Klaarzetten",tabLiv:"Levering",tabCmd:"Bestellingen",tabAdm:"Beheer",roleDriver:"Chauffeur",rolePrep:"Orderpicker",roleAdmin:"Beheerder",clientKnown:"Klant uit de lijst",noTours:"De rondes verschijnen zodra er netwerk is."});
+Object.assign(I18N.ar,{tabPrep:"التحضير",tabLiv:"التوصيل",tabCmd:"الطلبيات",tabAdm:"الإدارة",roleDriver:"سائق",rolePrep:"محضّر الطلبيات",roleAdmin:"المدير",clientKnown:"زبون من القائمة",noTours:"تظهر الجولات عند توفّر الشبكة."});
+let lang=(()=>{ const l=lsGet("pl_lang"); return LANGS[l]?l:"fr"; })();
+function t(k,v){ let s=(I18N[lang]&&I18N[lang][k]!=null)?I18N[lang][k]:(I18N.fr[k]!=null?I18N.fr[k]:k); if(v) for(const x in v) s=s.split("{"+x+"}").join(v[x]); return s; }
+function plN(n){ const w={fr:n>1?"photos":"photo",en:n>1?"photos":"photo",nl:n>1?"foto's":"foto",ar:n===1?"صورة":"صور"}[lang]; return n+" "+w; }
+const CATS=[
+  {key:"bon",  name:"Bon de livraison", required:true, icon:"i-doc"},
+  {key:"pat",  name:"Pâtisserie", icon:"i-pat"},
+  {key:"kk",   name:"Koffiekoek", icon:"i-kk"},
+  {key:"sand", name:"Sandwich", icon:"i-sand"},
+  {key:"pain", name:"Pain", icon:"i-pain"}];
+const KEEP_SENT=30, JOURS=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
+const AND=f=>!!(window.Android && typeof window.Android[f]==="function");     // fonction de l'appli Android (si elle existe)
+const el=(tag,cls,text)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; };
+function icoE(id,size){ const s=document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("class","i"); if(size){ s.style.width=size+"px"; s.style.height=size+"px"; }
+  const u=document.createElementNS("http://www.w3.org/2000/svg","use"); u.setAttribute("href","#"+id); s.appendChild(u); return s; }
+const fmtDate=d=>`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const keyOf=()=>me ? String(me.user||"").trim().toLowerCase() : "";
+let tour=null, photos={}, extras=[], lastPos=null, lbCur=null, sending=null, drTab="dr", ocrKey="", gpsState=null, watchId=null, clientPrev="", shown=false, ocrTimer=null, sendWatch=null;
+
+/* ---------- langue ---------- */
+function setLang(k){ lang=k; lsSet("pl_lang",k); applyLang(); }
+function applyLang(){
+  document.querySelectorAll("[data-lv]").forEach(e=>e.textContent=t(e.dataset.lv));
+  document.querySelectorAll("[data-lv-ph]").forEach(e=>e.placeholder=t(e.dataset.lvPh));
+  document.querySelectorAll("[data-lv-aria]").forEach(e=>e.setAttribute("aria-label",t(e.dataset.lvAria)));
+  $("lvLangCode").textContent=lang.toUpperCase(); $("lvLangBtn").setAttribute("aria-label",t("language"));
+  ["v-liv","lvDrawer","lvLb","lvOver","lvLangMenu"].forEach(id=>{ const e=$(id); e.dir=lang==="ar"?"rtl":"ltr"; e.lang=lang; });
+  if(shown) render();
+  if(!$("lvDrawer").hidden) refreshDrawer(); else refreshCounts();
+  if(lbCur) $("lvLbCap").textContent=uiLabel(lbCur.c,lbCur.p);
+}
+function renderLangMenu(){
+  const m=$("lvLangMenu"); m.innerHTML="";
+  Object.keys(LANGS).forEach(k=>{ const b=el("button",k===lang?"on":""); b.setAttribute("lang",k);
+    b.append(el("span",null,LANGS[k]), el("small",null,k.toUpperCase())); b.onclick=()=>{ setLang(k); m.hidden=true; }; m.appendChild(b); });
+}
+$("lvLangBtn").onclick=e=>{ e.stopPropagation(); const m=$("lvLangMenu"); if(m.hidden){ renderLangMenu(); m.hidden=false; } else m.hidden=true; };
+document.addEventListener("click",e=>{ const m=$("lvLangMenu"); if(!m.hidden && !m.contains(e.target)) m.hidden=true; });
+
+/* ---------- écran plein : confirmation / bienvenue ---------- */
+function overlay(o){
+  const v=$("lvOver"); clearTimeout(v._h);
+  $("lvOvLogo").hidden=!o.logo; $("lvOvStamp").hidden=!!o.logo;
+  $("lvOv1").textContent=o.l1||""; $("lvOv2").textContent=o.l2||""; $("lvOv2").dir="auto"; $("lvOv3").textContent=o.l3||"";
+  const b=$("lvOvBtn"); b.hidden=!o.btn; if(o.btn) b.textContent=o.btn;
+  v.hidden=false;
+  const end=()=>{ v.hidden=true; clearTimeout(v._h); };
+  v.onclick=end; b.onclick=e=>{ e.stopPropagation(); end(); };
+  if(o.ms) v._h=setTimeout(end,o.ms);
+}
+function welcome(){ const r=myRole(); overlay({logo:true, l1:t("welcome"), l2:me.user, l3:t(r==="admin"?"roleAdmin":r==="preparer"?"rolePrep":"roleDriver"), ms:1800}); }
+
+/* ---------- choix du tour (gardé jusqu'à ce qu'il le change) ---------- */
+function tourList(){
+  const a=activeTours().filter(x=>x.name!==UNK);
+  if(a.length){ lsSet("lv_tours",a.map(x=>({name:x.name,color:x.color}))); return a; }
+  return lsGet("lv_tours")||[];
+}
+function renderTours(){
+  const g=$("lvTours"); g.innerHTML="";
+  const list=tourList();
+  if(!list.length){ g.appendChild(el("div","empty",t("noTours"))); return; }
+  list.forEach(x=>{ const b=el("button","tile h"+(x.name===tour?" cur":""),x.name); b.style.background=x.color; b.style.color=inkFor(x.color); b.onclick=()=>chooseTour(x.name); g.appendChild(b); });
+}
+function chooseTour(x){
+  const changed=tour && tour!==x; tour=x; lsSet("pl_tour_"+keyOf(),x);
+  if(changed) allPhotos().forEach(p=>{ if(!p.pending && p.raw) shrink(p); });
+  if(isDriver()){ drvTour=x; lsSet("pr_drv_tour",x); renderDrv(); }          // ses commandes : sur son tour
+  render(); window.scrollTo({top:0});
+}
+$("lvChange").onclick=()=>{ $("lvTourScr").hidden=false; $("lvMain").hidden=true; renderTours(); window.scrollTo({top:0}); };
+
+/* ---------- écran de livraison ---------- */
+function render(){
+  if(!me) return;
+  if(!tour){ tour=lsGet("pl_tour_"+keyOf()); if(tour && !tourList().some(x=>x.name===tour) && tourList().length) tour=null; }
+  $("lvTourScr").hidden=!!tour; $("lvMain").hidden=!tour;
+  if(!tour){ renderTours(); return; }
+  renderHead(); renderCats(); renderGps(); setOcr(ocrKey); updateHelp();
+}
+function renderHead(){
+  const tt=tourOf(tour), ink=inkFor(tt.color), h=$("lvHero");
+  h.style.setProperty("--tc",tt.color); h.style.setProperty("--tink",ink); h.style.setProperty("--tsoft",ink==="#FFFFFF"?"rgba(255,255,255,.35)":"rgba(0,0,0,.14)");
+  $("lvTour").textContent=tour;
+  $("lvDate").textContent=new Date().toLocaleDateString(LOCALE[lang],{weekday:"long",day:"numeric",month:"long"});
+}
+function setOcr(k){ ocrKey=k; $("lvOcr").textContent=k?t(k):""; }
+const canAutoRead=()=>AND("ocrImage");                    // appli Android : le nom est lu sur le téléphone
+function updateHelp(){ const manual=!canAutoRead(); $("lvHelp").hidden=!manual || !!clientName(); $("lvScan").hidden=!manual || !!clientName(); }
+function cats(){ return CATS.concat(extras); }
+function resetDelivery(){
+  clientPrev=""; photos={}; extras=[]; CATS.forEach(c=>photos[c.key]=[]);
+  $("lvClient").value=""; $("lvObs").value=""; $("lvChips").innerHTML=""; $("lvSug").hidden=true;
+  setOcr(canAutoRead()?"ocrHint":""); growClient(); updateHelp();
+}
+function allPhotos(){ return cats().flatMap(c=>photos[c.key]||[]); }
+function obsText(){ return ($("lvObs").value||"").trim(); }
+function hasPhotos(){ return allPhotos().length>0; }
+function clientName(){ return ($("lvClient").value||"").trim(); }
+function safeName(x){ return x.replace(/[\\/:*?"<>|]+/g,"").replace(/\s+/g,"_").slice(0,60)||"Client"; }
+function catUi(c){ return c.custom ? (c.name.trim()||t("freePhoto")) : t("cat_"+c.key); }
+function catDoc(c){ return c.custom ? (c.name.trim()||"Photo libre") : c.name; }
+function uiLabel(c,p){ return catUi(c)+" "+(photos[c.key].indexOf(p)+1); }
+function docLabel(c,p){ return catDoc(c)+" "+(photos[c.key].indexOf(p)+1); }
+$("lvFree").onclick=()=>{
+  const key="x"+Date.now(); extras.push({key, name:t("freePhoto")+" "+(extras.length+1), custom:true, icon:"i-img"}); photos[key]=[];
+  renderCats(); const inp=document.querySelector(`#lvCats [data-key="${key}"] .lv-catname`); if(inp){ inp.focus(); inp.select(); inp.scrollIntoView({block:"center"}); }
+};
+// nom du client : tapé, collé (« Scanner du texte » de l'iPhone) ou lu sur le bon ; les clients de la liste sont proposés
+function tidyClient(){
+  const f=$("lvClient"), raw=f.value;
+  const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(lines.length>1){ ocrResult(lines.map((x,i)=>({t:x, top:i*10, h:0}))); if(!f.value.trim()) f.value=cleanName(lines[0]); }
+  else { let v=raw.trim(); const m=v.match(CLIENT_KEYS); if(m && m[2] && m[2].trim()) v=m[2]; v=cleanName(v); if(v!==raw) f.value=v; }
+  f.value=f.value.replace(/\s*\n\s*/g," ").trim();
+}
+function growClient(){ const f=$("lvClient"); f.style.height="auto"; f.style.height=f.scrollHeight+"px"; }
+function showSug(){
+  const box=$("lvSug"), q=clientName();
+  if(!q || document.activeElement!==$("lvClient")){ box.hidden=true; return; }
+  const l=S.clients.filter(c=>matchQ(c.name,c.code,q) && norm(c.name)!==norm(q)).slice(0,6);
+  box.innerHTML=""; l.forEach(c=>{ const b=el("button"); b.type="button"; b.setAttribute("role","option");
+    b.innerHTML='<i class="dt"></i><span></span><small></small>'; b.children[0].style.background=tourOf(c.tour).color; b.children[1].textContent=c.name; b.children[2].textContent=c.tour||"";
+    b.onpointerdown=e=>e.preventDefault(); b.onclick=()=>{ $("lvClient").value=c.name; clientPrev=c.name; box.hidden=true; $("lvClient").blur(); growClient(); updateSend(); updateHelp(); };
+    box.appendChild(b); });
+  box.hidden=!l.length;
+}
+$("lvClient").addEventListener("input",()=>{
+  const v=$("lvClient").value, big=v.length-clientPrev.length>=4 || /\n/.test(v);   // texte scanné ou collé d'un coup
+  if(big) tidyClient();
+  clientPrev=$("lvClient").value; growClient(); updateSend(); updateHelp(); showSug();
+});
+$("lvClient").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("lvClient").blur(); } });
+$("lvClient").addEventListener("focus",showSug);
+$("lvClient").addEventListener("blur",()=>{ $("lvSug").hidden=true; if($("lvClient").value.trim()){ tidyClient(); clientPrev=$("lvClient").value; growClient(); updateSend(); } updateHelp(); });
+$("lvScan").onclick=()=>{ const f=$("lvClient"); f.focus(); f.select(); };
+$("lvReset").onclick=()=>{ if(hasPhotos() && !confirm(t("confirmReset"))) return; resetDelivery(); renderCats(); };
+
+function renderCats(){
+  const box=$("lvCats"); box.innerHTML="";
+  cats().forEach(c=>{
+    const arr=photos[c.key];
+    const card=el("div","lv-card lv-cat"+(arr.length?" done":"")); card.dataset.key=c.key;
+    const h=el("div","lv-cath");
+    const ic=el("div","lv-catic"); ic.appendChild(icoE(c.icon,24));
+    if(arr.length){ const ck=el("span","ck"); ck.appendChild(icoE("i-check")); ic.appendChild(ck); }
+    const tx=el("div","lv-catt"); let n;
+    if(c.custom){ n=document.createElement("input"); n.className="lv-catname"; n.type="text"; n.value=c.name; n.dir="auto"; n.setAttribute("aria-label",t("freeName"));
+      n.oninput=()=>{ c.name=n.value; }; }
+    else { n=el("div","lv-catn",t("cat_"+c.key)); if(c.required) n.appendChild(el("span","req"," *")); }
+    tx.append(n, el("div","lv-cats"+(c.required&&!arr.length?" req":""), arr.length ? plN(arr.length) : (c.required?t("required"):t("empty"))));
+    h.append(ic,tx);
+    if(c.custom){ const d=el("button","lv-catdel"); d.appendChild(icoE("i-trash",19)); d.setAttribute("aria-label",t("delField"));
+      d.onclick=()=>{ if(arr.length && !confirm(t("confirmDelField",{n:catUi(c)}))) return; extras=extras.filter(x=>x!==c); delete photos[c.key]; renderCats(); };
+      h.appendChild(d); }
+    const th=el("div","lv-thumbs");
+    arr.forEach(p=>{ const b=el("button","lv-th"+(p.pending?" pend":"")); b.dataset.pid=p.id; b.setAttribute("aria-label",uiLabel(c,p));
+      const im=new Image(); im.src=p.img||p.thumb; im.alt=""; b.appendChild(im); b.onclick=()=>openLb(c,p); th.appendChild(b); });
+    const acts=el("div","lv-acts");
+    acts.append(pickBtn(c,"lv-cam",arr.length?"i-plus":"i-cam",arr.length?t("addPhoto"):t("takePhoto"),true), pickBtn(c,"lv-gal","i-img",t("gallery"),false));
+    card.append(h,th,acts); box.appendChild(card);
+  });
+  updateSend();
+}
+function pickBtn(c,cls,icon,text,camera){
+  const lb=el("label",cls); lb.appendChild(icoE(icon,20)); lb.appendChild(el("span",null,text));
+  const inp=document.createElement("input"); inp.type="file"; inp.accept="image/*"; inp.className="vh";
+  if(camera) inp.setAttribute("capture","environment"); else inp.multiple=true;
+  inp.addEventListener("click",()=>{ pickAt=Date.now(); });          // pendant la photo, l'appli ne se recharge pas
+  inp.onchange=e=>{ const fs=[...e.target.files]; inp.value=""; if(fs.length) handleFiles(c,fs); };
+  lb.appendChild(inp); return lb;
+}
+function updateSend(){
+  const nb=photos.bon?photos.bon.length:0, total=allPhotos().length, cl=clientName().length>0;
+  const pend=allPhotos().filter(p=>p.pending).length;
+  $("lvSend").disabled=!(nb>0 && cl && !pend);
+  $("lvNote").textContent = !nb ? t("needBon") : !cl ? t("needClient") : pend ? t("bgWait",{n:pend}) : t("ready",{n:plN(total)});
+  const all=cats(), done=all.filter(c=>photos[c.key]&&photos[c.key].length).length;
+  const pr=$("lvProg"); pr.innerHTML=""; all.forEach(c=>pr.appendChild(el("i",photos[c.key]&&photos[c.key].length?"on":"")));
+  $("lvProgTx").textContent=t("progress",{n:done,m:all.length});
+}
+
+/* ---------- GPS + adresse ---------- */
+function getPos(){
+  return new Promise(res=>{
+    if(!navigator.geolocation){ setGps(false); res(null); return; }
+    navigator.geolocation.getCurrentPosition(p=>{ lastPos=p; setGps(true); res(p); }, ()=>{ setGps(!!lastPos); res(lastPos); },
+      {enableHighAccuracy:true, timeout:12000, maximumAge:30000});
+  });
+}
+function startWatch(){ if(navigator.geolocation && watchId==null) watchId=navigator.geolocation.watchPosition(p=>{ lastPos=p; setGps(true); },()=>{ if(!lastPos) setGps(false); },{enableHighAccuracy:true,maximumAge:30000}); }
+function stopWatch(){ if(watchId!=null && navigator.geolocation){ navigator.geolocation.clearWatch(watchId); } watchId=null; }
+function setGps(ok){ gpsState=ok; renderGps(); }
+function renderGps(){
+  $("lvGps").className="lv-pill"+(gpsState===null?"":(gpsState?" ok":" bad"));
+  $("lvGpsTx").textContent = gpsState===null ? t("gpsSearch") : (gpsState && lastPos ? t("gpsOn",{m:Math.round(lastPos.coords.accuracy)}) : t("gpsOff"));
+}
+function quickPos(){
+  if(lastPos && Date.now()-lastPos.timestamp<60000) return Promise.resolve(lastPos);
+  return Promise.race([getPos(), new Promise(r=>setTimeout(()=>r(lastPos),6000))]);
+}
+const addrCbs={};
+window.onAddress=function(id,txt){ const cb=addrCbs[id]; if(cb){ delete addrCbs[id]; cb(txt||null); } };
+function getAddress(pos){
+  if(!pos || !navigator.onLine) return Promise.resolve(null);
+  return new Promise(res=>{ const id="a"+Date.now()+Math.floor(Math.random()*1e6); addrCbs[id]=res;
+    setTimeout(()=>{ if(addrCbs[id]){ delete addrCbs[id]; res(null); } },8000);
+    const lat=pos.coords.latitude, lon=pos.coords.longitude;
+    if(AND("reverseGeocode")){ window.Android.reverseGeocode(id, lat, lon); return; }       // appli Android : adresse du téléphone
+    fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=fr&lat=${lat}&lon=${lon}`)
+      .then(r=>r.json()).then(j=>{ const a=j.address||{};
+        const street=[a.road||a.pedestrian||a.footway||a.square, a.house_number].filter(Boolean).join(" ");
+        const city=[a.postcode, a.city||a.town||a.village||a.municipality||a.suburb].filter(Boolean).join(" ");
+        window.onAddress(id, [street,city].filter(Boolean).join(", ") || j.display_name || ""); })
+      .catch(()=>window.onAddress(id,""));
+  });
+}
+
+/* ---------- photos : affichées tout de suite, horodatage + adresse + compression en arrière-plan ---------- */
+function handleFiles(c, files){
+  const pos=lastPos;
+  files.forEach(f=>{
+    const arr=photos[c.key], first=(c.key==="bon" && arr.length===0), d=Date.now();
+    const p={ id:"p"+d+Math.random().toString(36).slice(2,7), pending:true, thumb:URL.createObjectURL(f), file:f,
+      meta:{ when:fmtDate(new Date(d)), date:d, addr:null, acc:null, gps:null, lat:null, lon:null } };
+    setMetaPos(p,pos); arr.push(p);
+    bgQueue.push({p,first});
+  });
+  renderCats(); toast((files.length>1?t("savedN",{n:files.length}):t("saved1"))+" ✔",1500);
+  runQueue();
+}
+function setMetaPos(p,pos){
+  if(!pos) return;
+  const m=p.meta; m.acc=pos.coords.accuracy; m.lat=pos.coords.latitude; m.lon=pos.coords.longitude;
+  m.gps=`${m.lat.toFixed(6)}, ${m.lon.toFixed(6)} (±${Math.round(m.acc)} m)`;
+}
+const bgQueue=[]; let bgRunning=false, addrCache=null;
+async function runQueue(){
+  if(bgRunning) return; bgRunning=true;
+  try{ await document.fonts.load('800 40px Archivo'); }catch(e){}
+  while(bgQueue.length){
+    const job=bgQueue.shift(), p=job.p;
+    try{
+      if(!p.meta.gps){ const ps=await quickPos(); setMetaPos(p,ps); }
+      if(p.meta.lat!=null){
+        const c0=addrCache;
+        if(c0 && Math.abs(c0.lat-p.meta.lat)<0.0003 && Math.abs(c0.lon-p.meta.lon)<0.0003 && Date.now()-c0.t<600000) p.meta.addr=c0.addr;
+        else { p.meta.addr=await getAddress({coords:{latitude:p.meta.lat,longitude:p.meta.lon}}); if(p.meta.addr) addrCache={lat:p.meta.lat,lon:p.meta.lon,addr:p.meta.addr,t:Date.now()}; }
+      }
+      p.raw=await loadImg(p.thumb);
+      shrink(p); p.pending=false;
+      if(job.first && !clientName() && allPhotos().includes(p)) readNoteOf(p);
+    }catch(e){ p.pending=false; p.failed=true; p.img=p.img||p.thumb; toast(t("readErr")); }
+    p.file=null;
+    document.querySelectorAll('#lvCats [data-pid="'+p.id+'"]').forEach(b=>{ b.classList.remove("pend"); const im=b.querySelector("img"); if(im&&p.img) im.src=p.img; });
+    if(lbCur&&lbCur.p===p&&p.img) $("lvLbImg").src=p.img;
+    updateSend();
+  }
+  bgRunning=false;
+}
+// Horodatage sur la photo, style « Timestamp Camera » : texte blanc ombré, sans bandeau
+function shrink(p){
+  const im=p.raw, MAX=1600, k=Math.min(1,MAX/Math.max(im.naturalWidth,im.naturalHeight));
+  const w=Math.round(im.naturalWidth*k), h=Math.round(im.naturalHeight*k);
+  const cv=document.createElement("canvas"); cv.width=w; cv.height=h; const g=cv.getContext("2d");
+  g.drawImage(im,0,0,w,h);
+  const d=p.meta.date ? new Date(p.meta.date) : new Date();
+  const U=Math.min(w,h)/100, big=U*9.5, mid=U*3.6, small=U*3.1, pd=U*4, F="Archivo, Roboto, Arial, sans-serif";
+  g.textBaseline="alphabetic"; g.direction="ltr"; g.lineJoin="round";
+  const txt=(s,x,y,font,color)=>{ g.font=font;
+    g.shadowColor="rgba(0,0,0,.75)"; g.shadowBlur=U*1.2; g.shadowOffsetX=0; g.shadowOffsetY=U*0.25;
+    g.strokeStyle="rgba(0,0,0,.45)"; g.lineWidth=Math.max(1.5,U*0.35); g.strokeText(s,x,y);
+    g.shadowColor="transparent"; g.fillStyle=color||"#fff"; g.fillText(s,x,y); };
+  const lines=[];
+  lines.push(`Tour ${tour}  •  ${me.user}`);
+  if(p.meta.gps) lines.push(`GPS ${p.meta.lat.toFixed(6)}, ${p.meta.lon.toFixed(6)}  ±${Math.round(p.meta.acc||0)} m`); else lines.push("GPS non disponible");
+  if(p.meta.addr){ const parts=p.meta.addr.split(", "); for(let i=parts.length-1;i>=0;i--) lines.push(parts[i]); }
+  let y=h-pd;
+  lines.forEach((l,i)=>{ txt(l,pd,y,`${i===0?600:500} ${i<2?small:mid}px ${F}`, i===0?"rgba(255,255,255,.9)":"#fff"); y-=(i<2?small:mid)*1.45; });
+  y-=U*1.5;
+  const hmTxt=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  g.font=`800 ${big}px ${F}`; const tw=g.measureText(hmTxt).width;
+  txt(hmTxt,pd,y,`800 ${big}px ${F}`);
+  const bx=pd+tw+U*2.2;
+  g.shadowColor="rgba(0,0,0,.6)"; g.shadowBlur=U; g.fillStyle="#F2A900"; g.fillRect(bx,y-big*0.74,U*0.9,big*0.78); g.shadowColor="transparent";
+  txt(`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`,bx+U*2.5,y-big*0.42,`700 ${mid}px ${F}`);
+  txt(JOURS[d.getDay()],bx+U*2.5,y,`500 ${mid}px ${F}`);
+  p.img=cv.toDataURL("image/jpeg",0.82); p.w=w; p.h=h;
+}
+
+/* ---------- une photo en grand ---------- */
+function openLb(c,p){ lbCur={c,p}; $("lvLbImg").src=p.img||p.thumb; $("lvLbCap").textContent=uiLabel(c,p); openSheet("lvLb"); }
+function closedLb(){ $("lvLbImg").removeAttribute("src"); lbCur=null; }
+$("lvLbClose").onclick=()=>history.back();
+$("lvLbDel").onclick=()=>{ if(!lbCur) return; if(!confirm(t("confirmDelPhoto",{n:uiLabel(lbCur.c,lbCur.p)}))) return;
+  const arr=photos[lbCur.c.key], i=arr.indexOf(lbCur.p); if(i>=0) arr.splice(i,1); history.back(); renderCats(); };
+
+/* ---------- nom du client lu sur le bon (règles de la Preuve + liste des clients) ---------- */
+function readNoteOf(p){
+  if(!canAutoRead()){ setOcr(""); updateHelp(); return; }
+  setOcr("ocrReading"); $("lvChips").innerHTML="";
+  const im=p.raw, MAX=2000, k=Math.min(1,MAX/Math.max(im.naturalWidth,im.naturalHeight));
+  const cv=document.createElement("canvas"); cv.width=Math.round(im.naturalWidth*k); cv.height=Math.round(im.naturalHeight*k);
+  cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+  ocrFor="liv"; clearTimeout(ocrTimer); ocrTimer=setTimeout(()=>{ if(ocrFor==="liv"){ ocrFor=null; ocrError(); } },30000);
+  window.Android.ocrImage(cv.toDataURL("image/jpeg",0.9).split(",")[1]);
+}
+function ocrResult(raw){
+  clearTimeout(ocrTimer);
+  const items=normItems(raw);
+  if(!items.length){ setOcr("ocrNone"); return; }
+  const r=analyze(items), input=$("lvClient");
+  const guess = r.client ? r.client.name : (r.guess||"");
+  if(guess && !clientName()){ input.value=guess; clientPrev=guess; growClient(); }
+  setOcr(guess ? "ocrFound" : "ocrPick");
+  const box=$("lvChips"); box.innerHTML=""; const seen=new Set([norm(input.value)]);
+  const add=(name,color)=>{ const k=norm(name); if(!k || seen.has(k)) return; seen.add(k);
+    const b=el("button","chip"); b.type="button"; b.dir="auto";
+    if(color){ const i=el("i"); i.style.background=color; b.appendChild(i); }
+    b.appendChild(document.createTextNode(name));
+    b.onclick=()=>{ input.value=name; clientPrev=name; growClient(); updateSend(); updateHelp(); box.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===b)); };
+    box.appendChild(b); };
+  (r.alts||[]).forEach(c=>add(c.name, tourOf(c.tour).color));
+  (r.lines||[]).filter(l=>!/^\d+\s*[A-Za-zÀ-ÿ]/.test(l)).forEach(l=>add(l,null));
+  while(box.children.length>12) box.lastChild.remove();
+  updateSend(); updateHelp();
+}
+function ocrError(){ clearTimeout(ocrTimer); setOcr("ocrFail"); }
+
+/* ---------- PDF (en français, pour le bureau) ---------- */
+let pdfLoading=null;
+function loadPdf(){
+  if(window.jspdf) return Promise.resolve(true);
+  if(!pdfLoading) pdfLoading=new Promise(res=>{ const s=document.createElement("script"); s.src="jspdf.umd.min.js"; s.onload=()=>res(!!window.jspdf); s.onerror=()=>{ pdfLoading=null; res(false); }; document.head.appendChild(s); });
+  return pdfLoading;
+}
+function buildPdf(){
+  const { jsPDF } = window.jspdf; const doc=new jsPDF({unit:"mm",format:"a4"});
+  const now=new Date(), client=clientName(), all=allPhotos();
+  const NAVY=[13,34,56], AMBER=[242,169,0], GREY=[81,101,122];
+  doc.setProperties({title:`Preuve de livraison – ${client}`});
+  doc.setFillColor(...NAVY); doc.rect(0,0,210,44,"F");
+  doc.setFillColor(...AMBER); doc.rect(0,44,210,2.2,"F");
+  doc.setTextColor(255); doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.text("PREUVE DE LIVRAISON",15,15);
+  doc.setFont("helvetica","bold"); doc.setFontSize(22); doc.text(doc.splitTextToSize(client,170)[0],15,28);
+  doc.setFont("helvetica","normal"); doc.setFontSize(11); doc.text(`Tour ${tour}  •  ${fmtDate(now)}`,15,37);
+  doc.setTextColor(0); let y=60;
+  [["Client",client],["Tour",tour],["Chauffeur",me.user],["Date",fmtDate(now)],["Photos",String(all.length)]].forEach(([k,v])=>{
+    doc.setFont("helvetica","normal"); doc.setTextColor(...GREY); doc.setFontSize(10); doc.text(k,15,y);
+    doc.setFont("helvetica","bold"); doc.setTextColor(0); doc.setFontSize(12); doc.text(String(v),55,y); y+=9; });
+  const obs=obsText();
+  if(obs){
+    doc.setFont("helvetica","normal"); doc.setTextColor(...GREY); doc.setFontSize(10); doc.text("Observations",15,y);
+    doc.setTextColor(0); doc.setFontSize(11.5); const L=doc.splitTextToSize(obs,140);
+    const hh=L.length*5.6+6; doc.setFillColor(253,241,210); doc.roundedRect(53,y-5,142,hh,2,2,"F");
+    doc.text(L,56,y); y+=hh+3;
+  }
+  y+=4; doc.setDrawColor(215,223,231); doc.line(15,y,195,y); y+=9;
+  doc.setFont("helvetica","bold"); doc.setFontSize(13); doc.text("Photos",15,y); y+=8;
+  doc.setFontSize(10);
+  const items=[]; cats().forEach(c=>photos[c.key].forEach(p=>items.push({c,p,label:docLabel(c,p)})));
+  items.forEach(({p,label})=>{
+    if(y>282){ doc.addPage(); y=20; }
+    doc.setFont("helvetica","bold"); doc.text(doc.splitTextToSize(label,52)[0],15,y);
+    doc.setFont("helvetica","normal"); doc.setTextColor(...GREY);
+    const L=doc.splitTextToSize(`${p.meta.when}${p.meta.addr?"  •  "+p.meta.addr:""}`,125); doc.text(L,70,y); doc.setTextColor(0);
+    y+=5*L.length+3; });
+  items.forEach(({p,label},i)=>{
+    doc.addPage();
+    doc.setDrawColor(...NAVY); doc.setLineWidth(0.5); doc.roundedRect(15,10,180,25,2.5,2.5,"S");
+    doc.setFillColor(...AMBER); doc.rect(19,14.5,1.6,16,"F");
+    doc.setTextColor(...NAVY); doc.setFont("helvetica","bold"); doc.setFontSize(13); doc.text(doc.splitTextToSize(label,130)[0],24,18);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(...GREY); doc.text(`${i+1} / ${items.length}`,191,18,{align:"right"});
+    doc.setTextColor(0); doc.setFontSize(9.5);
+    doc.text(doc.splitTextToSize(`${p.meta.when}  •  Tour ${tour}  •  ${me.user}  •  ${p.meta.addr||"Adresse non disponible"}`,166)[0],24,24.5);
+    doc.setTextColor(...GREY); doc.text(p.meta.gps?"GPS "+p.meta.gps:"GPS non disponible",24,30);
+    if(p.meta.lat!=null){ doc.setTextColor(181,121,0); doc.textWithLink("Voir sur la carte",191-doc.getTextWidth("Voir sur la carte"),30,{url:`https://maps.google.com/?q=${p.meta.lat},${p.meta.lon}`}); }
+    doc.setTextColor(0);
+    const top=41, maxW=180, maxH=297-top-10, r=Math.min(maxW/p.w,maxH/p.h), iw=p.w*r, ih=p.h*r;
+    doc.addImage(p.img,"JPEG",15+(maxW-iw)/2,top,iw,ih);
+  });
+  const st=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+  return {
+    b64: doc.output("datauristring").split(",")[1],
+    filename: `${safeName(client)}_${st}.pdf`,
+    subject: `Preuve de livraison – ${client} – Tour ${tour} – ${fmtDate(now).slice(0,10)}`,
+    body: `Preuve de livraison\nClient : ${client}\nTour : ${tour}\nChauffeur : ${me.user}\nDate : ${fmtDate(now)}\nPhotos : ${all.length}`+(obs?`\n\nObservations :\n${obs}`:""),
+    client, tour, photos: all.length
+  };
+}
+
+/* ---------- envoi : Gmail de l'appli Android, sinon le script Google ---------- */
+const smtp=()=>AND("mailReady") && AND("sendPdfMail") && !!window.Android.mailReady();
+function canMail(){ return smtp() || !!MAIL_URL; }
+function mailSend(d){
+  if(smtp()){ window.Android.sendPdfMail(d.b64,d.filename,d.subject,d.body); return; }
+  fetch(MAIL_URL,{method:"POST",body:JSON.stringify({user:me.user, pass:me.pass, b64:d.b64, filename:d.filename, subject:d.subject, body:d.body})})
+    .then(r=>r.json()).then(j=>window.onMailResult(!!j.ok, j.error||"")).catch(()=>window.onMailResult(false, t("noNet")));
+}
+$("lvSend").onclick=async()=>{
+  const b=$("lvSend"); b.disabled=true;
+  if(!await loadPdf()){ toast(t("noPdfModule")); updateSend(); return; }
+  await new Promise(r=>setTimeout(r,30));
+  let pkt; try{ pkt=buildPdf(); }catch(e){ toast(t("pdfErr")); updateSend(); return; }
+  if(!canMail()){ shareFile(pkt); updateSend(); return; }
+  // la preuve est mise en sécurité tout de suite (brouillon) puis envoyée en arrière-plan : le chauffeur peut enchaîner
+  await saveDraft(pkt,true); resetDelivery(); renderCats(); window.scrollTo({top:0});
+  const online=navigator.onLine;
+  overlay(online ? {l1:pkt.client, l2:t("okBg"), l3:t("okBgSub"), btn:t("okNext"), ms:2500}
+                 : {l1:pkt.client, l2:t("okDraft"), l3:t("okDraftSub"), btn:t("okNext")});
+  if(online) sendAllDrafts(true);
+};
+function sendDone(){ clearTimeout(sendWatch); sendWatch=null; }
+window.onMailResult=async function(ok, err){
+  sendDone();
+  const s=sending; sending=null; if(!s) return;
+  if(ok){ await DB.del("drafts",s.d.id); await saveSent(s.d); toast(t("sentDraftOk",{c:s.d.client}),2500); await refreshDrawer(); setTimeout(()=>sendAllDrafts(true),300); }
+  else { toast(t("sendFail")+(err||""),5000); setTimeout(()=>sendAllDrafts(true),30000); }
+};
+
+/* ---------- brouillons + envoyés (sur le téléphone) ---------- */
+const DB={db:null,
+  open(){ return this.db?Promise.resolve(this.db):new Promise((res,rej)=>{ const r=indexedDB.open("photolivraison",2);
+    r.onupgradeneeded=()=>{ const d=r.result; if(!d.objectStoreNames.contains("drafts")) d.createObjectStore("drafts",{keyPath:"id"}); if(!d.objectStoreNames.contains("sent")) d.createObjectStore("sent",{keyPath:"id"}); };
+    r.onsuccess=()=>{ this.db=r.result; res(this.db); }; r.onerror=()=>rej(r.error); }); },
+  async tx(store,mode,fn){ const db=await this.open(); return new Promise((res,rej)=>{ const x=db.transaction(store,mode); const q=fn(x.objectStore(store)); x.oncomplete=()=>res(q?q.result:undefined); x.onerror=()=>rej(x.error); }); },
+  all(s){ return this.tx(s,"readonly",st=>st.getAll()); },
+  put(s,d){ return this.tx(s,"readwrite",st=>st.put(d)); },
+  del(s,id){ return this.tx(s,"readwrite",st=>st.delete(id)); }
+};
+const newId=()=>String(Date.now())+Math.floor(Math.random()*1000);
+async function mine(store){ if(!me) return []; let a=[]; try{ a=(await DB.all(store)).filter(d=>d.user===keyOf()); }catch(e){} return a.sort((x,y)=>y.id.localeCompare(x.id)); }
+async function saveDraft(p,auto){
+  await DB.put("drafts",{id:newId(), user:keyOf(), tour:p.tour, client:p.client, photos:p.photos, created:fmtDate(new Date()),
+    filename:p.filename, subject:p.subject, body:p.body, b64:p.b64, auto:!!auto, copy:!auto});
+  refreshCounts();
+}
+async function saveSent(p){
+  await DB.put("sent",{id:newId(), user:keyOf(), tour:p.tour, client:p.client, photos:p.photos, sentAt:fmtDate(new Date()),
+    filename:p.filename, subject:p.subject, body:p.body, b64:p.b64});
+  const list=await mine("sent"); for(const old of list.slice(KEEP_SENT)) await DB.del("sent",old.id);
+  refreshCounts();
+}
+async function refreshCounts(){
+  if(!me || !canLiv()){ $("lvBadge").hidden=true; $("livN").hidden=true; return {d:[],s:[]}; }
+  const d=await mine("drafts"), s=await mine("sent");
+  $("lvBadge").hidden=!d.length; $("lvBadge").textContent=d.length; $("livN").hidden=!d.length; $("livN").textContent=d.length;
+  $("lvNDr").textContent=d.length?`(${d.length})`:""; $("lvNOut").textContent=s.length?`(${s.length})`:"";
+  return {d,s};
+}
+function sendDraft(d, onlyAuto){
+  if(sending) return;
+  if(!canMail()){ toast(t("notConfigured")); return; }
+  if(!navigator.onLine){ toast(t("retryLater")); return; }
+  sending={d, onlyAuto}; toast(t("sendingC",{c:d.client}),2500);
+  clearTimeout(sendWatch); sendWatch=setTimeout(()=>{ if(sending){ sending=null; setTimeout(()=>sendAllDrafts(true),20000); } },120000);
+  mailSend(d);
+}
+async function sendAllDrafts(onlyAuto){
+  if(sending || !me || !canLiv() || !navigator.onLine || !canMail()) return;
+  const list=(await mine("drafts")).filter(d=>!onlyAuto || d.auto).reverse();
+  if(list.length) sendDraft(list[0], onlyAuto);
+}
+function openDrawer(){ openSheet("lvDrawer"); refreshDrawer(); }
+function setTab(x){ drTab=x; $("lvTabDr").classList.toggle("on",x==="dr"); $("lvTabOut").classList.toggle("on",x==="out"); refreshDrawer(); }
+function btnI(cls,icon,text,fn){ const b=el("button",cls); b.appendChild(icoE(icon)); b.appendChild(el("span",null,text)); b.onclick=fn; return b; }
+async function refreshDrawer(){
+  const {d,s}=await refreshCounts(); const box=$("lvList"); box.innerHTML="";
+  $("lvSendAll").hidden = !(drTab==="dr" && d.length);
+  const list = drTab==="dr" ? d : s;
+  if(!list.length){ const e=el("div","lv-empty"); e.appendChild(icoE(drTab==="dr"?"i-inbox":"i-send")); e.appendChild(el("div",null, drTab==="dr" ? t("noDrafts") : t("noSent"))); box.appendChild(e); return; }
+  list.forEach(x=>{
+    const it=el("div","lv-item"+(drTab==="out"?" sent":""));
+    const row=el("div","row"); const st=el("div","st"); st.appendChild(icoE(drTab==="dr"?"i-clock":"i-check",20));
+    const tx=el("div"); tx.style.minWidth="0";
+    const n=el("div","n",x.client); n.dir="auto";
+    const when = drTab==="dr" ? t("created",{d:x.created}) : t("sentOn",{d:x.sentAt});
+    tx.append(n, el("div","m",`${t("tourOf",{t:x.tour})} • ${plN(x.photos)}`), el("div","m",when));
+    if(drTab==="dr") tx.appendChild(el("span","lv-tag", x.copy ? t("tagCopy") : t("tagAuto")));
+    row.append(st,tx); it.appendChild(row);
+    const b=el("div","b");
+    if(drTab==="dr"){
+      b.append(btnI("go","i-send",t("sendBtn"),()=>sendDraft(x,false)),
+               btnI("","i-file",t("openPdf"),()=>openPdf(x)),
+               btnI("x","i-trash",t("delete"),async()=>{ if(confirm(t("confirmDelDraft",{c:x.client}))){ await DB.del("drafts",x.id); refreshDrawer(); } }));
+    } else {
+      b.append(btnI("go","i-copy",t("copy"),async()=>{ await saveDraft(x,false); toast(t("copied")); setTab("dr"); }),
+               btnI("","i-file",t("openPdf"),()=>openPdf(x)));
+    }
+    it.appendChild(b); box.appendChild(it);
+  });
+}
+function pdfFile(b64, filename){ const bin=atob(b64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new File([u],filename,{type:"application/pdf"}); }
+function openPdf(x){
+  if(AND("openPdf")){ window.Android.openPdf(x.b64,x.filename); return; }
+  if(window.Android){ toast(t("openNA")); return; }                        // ancienne appli Android : pas encore possible
+  const f=pdfFile(x.b64,x.filename);
+  if(navigator.canShare && navigator.canShare({files:[f]})) navigator.share({files:[f], title:x.filename}).catch(()=>{});
+  else window.open(URL.createObjectURL(f),"_blank");
+}
+function shareFile(x){
+  if(AND("sharePdf")){ window.Android.sharePdf(x.b64,x.filename,"",x.subject,x.body); return; }
+  const f=pdfFile(x.b64,x.filename);
+  if(navigator.canShare && navigator.canShare({files:[f]})) navigator.share({files:[f], title:x.subject, text:x.body}).catch(()=>{});
+  else toast(t("sendNA"));
+}
+$("lvInbox").onclick=openDrawer; $("lvDrBack").onclick=()=>history.back();
+$("lvTabDr").onclick=()=>setTab("dr"); $("lvTabOut").onclick=()=>setTab("out");
+$("lvSendAll").onclick=()=>sendAllDrafts(false);
+
+/* ---------- réseau ---------- */
+window.addEventListener("online",()=>{ if(me && canLiv()){ if(shown) toast(t("netBack")); setTimeout(()=>sendAllDrafts(true),2000); } });
+window.addEventListener("offline",()=>{ if(me && shown) toast(t("netGone")); });
+setInterval(()=>{ if(me) sendAllDrafts(true); },180000);
+
+// bouton retour de l'appli Android : ferme d'abord la confirmation ou le menu des langues
+window.onBack=function(){
+  if(!$("lvOver").hidden){ $("lvOver").click(); return true; }
+  if(!$("lvLangMenu").hidden){ $("lvLangMenu").hidden=true; return true; }
+  if(!$("flash").hidden){ $("flash").hidden=true; return true; }
+  return false;
+};
+resetDelivery(); applyLang();
+return {
+  // l'onglet Livraison est affiché / caché
+  show(on){
+    shown=!!on;
+    $("lvInbox").hidden=!on; $("lvLangBtn").hidden=!on; $("btnRef").hidden=!!on; if(!on) $("lvLangMenu").hidden=true;
+    if(on){ render(); getPos(); startWatch(); refreshCounts(); loadPdf(); setTimeout(()=>sendAllDrafts(true),1500); } else stopWatch();
+  },
+  render(){ if(shown) render(); },
+  dataChanged(){ if(shown && !$("lvTourScr").hidden) renderTours(); else if(shown && tour) renderHead(); },
+  refreshCounts, sendAllDrafts, welcome, t, applyLang,
+  tour(){ return tour || lsGet("pl_tour_"+keyOf()) || null; },
+  busy(){ return hasPhotos() || !!clientName() || bgQueue.length>0 || !!sending; },   // travail en cours : pas de rechargement
+  hasWork(){ return hasPhotos(); },
+  reset(){ resetDelivery(); renderCats(); tour=null; sending=null; sendDone(); stopWatch(); },
+  closed(id){ if(id==="lvLb") closedLb(); },
+  ocrResult, ocrError
+};
+})();
+
 /* ================= Admin ================= */
 const isEditing = root => { const a=document.activeElement; return !!(a && root.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)); };
 function tourOptions(sel, val, placeholder){
@@ -1600,9 +2494,15 @@ function renderAccounts(){
   if(!accounts){ box.innerHTML=`<div class="empty">Chargement…</div>`; return; }
   $("nAcc").textContent=plural(accounts.length,"compte");
   accounts.forEach(a=>{
-    const row=document.createElement("div"); row.className="arow";
-    row.innerHTML=`<div class="av" style="width:30px;height:30px;font-size:.8rem">${esc((a.user||"?").charAt(0))}</div><div class="tx" style="cursor:default"><div class="n">${esc(a.user)}</div><div class="s">${a.role==="admin"?"Admin : tout":a.role==="preparer"?"Prépare et voit les bons":"Voit les bons (lecture seule)"}</div></div>`;
-    if(a.role!=="admin"){ const sg=document.createElement("div"); sg.className="seg";
+    const row=document.createElement("div"); row.className="arow acc";
+    const what = a.role==="admin" ? "Admin : tout" : a.role==="preparer" ? "Préparateur : scanne et pose les commandes" : "Chauffeur : preuve de livraison + voit les commandes";
+    row.innerHTML=`<div class="av" style="width:30px;height:30px;font-size:.8rem">${esc((a.user||"?").charAt(0))}</div><div class="tx" style="cursor:default"><div class="n">${esc(a.user)}</div><div class="s">${esc(what)}</div>${a.pass!=null?`<div class="pw">Mot de passe : ${esc(a.pass)}</div>`:""}</div>`;
+    if(a.role!=="admin"){
+      const del=document.createElement("button"); del.className="del"; del.innerHTML=ico("i-trash",20); del.setAttribute("aria-label","Supprimer "+a.user);
+      del.onclick=async()=>{ if(!confirm(`Supprimer le compte « ${a.user} » ? Il ne pourra plus se connecter.`)) return;
+        try{ await rpc("pr_account_delete",{...acred(), p_username:a.user}); toast(`Compte ${a.user} supprimé`); loadAccounts(); }catch(e){ toast(errMsg(e)); } };
+      row.appendChild(del);
+      const sg=document.createElement("div"); sg.className="seg";
       [["preparer","Préparateur"],["driver","Chauffeur"]].forEach(([r,l])=>{ const b=document.createElement("button"); b.textContent=l; b.className=a.role===r?"on":"";
         b.onclick=async()=>{ if(a.role===r) return; try{ await rpc("pr_role_set",{...acred(), p_username:a.user, p_role:r}); a.role=r; renderAccounts(); toast(`${a.user} : ${l.toLowerCase()}`); }catch(e){ toast(errMsg(e)); } };
         sg.appendChild(b); });
@@ -1659,7 +2559,7 @@ const stack=[];
 function openSheet(id){ $(id).hidden=false; if(id!=="lb") $(id).scrollTop=0; stack.push(id); history.pushState({sheet:id},""); document.body.classList.add("noscroll"); }
 window.addEventListener("popstate",()=>{
   const id=stack.pop();
-  if(id){ $(id).hidden=true; if(id==="lb") $("lbImg").removeAttribute("src"); if(id==="detail") dt=null; if(id==="place") cur=null; if(id==="cedit") ce=null; }
+  if(id){ $(id).hidden=true; if(id==="lb") $("lbImg").removeAttribute("src"); if(id==="detail") dt=null; if(id==="place") cur=null; if(id==="cedit") ce=null; LIV.closed(id); }
   if(id==="pick" && !$("place").hidden) renderPlace();
   if(!stack.length) document.body.classList.remove("noscroll");
 });
@@ -1668,42 +2568,52 @@ window.addEventListener("popstate",()=>{
 function renderAll(force){
   const h=JSON.stringify([S.tours, S.aisles, S.settings, S.clients, S.orders.map(o=>[o.id,o.tour,o.cells,o.client_id,o.client_name,o.photo_id,o.pending,o.legacy])]);
   if(!force && h===lastHash) return; lastHash=h;
-  renderPrep(); renderDrv(); renderAdm();
+  renderPrep(); renderDrv(); renderAdm(); LIV.dataChanged();
   if(!$("detail").hidden) renderDetail();
   if(!$("place").hidden && cur) renderPlace();
   updateQueueUI();
 }
-// Écrans selon le rôle : admin (tout), préparateur (Préparer + Chauffeur), chauffeur (Chauffeur seulement, lecture seule)
+// Écrans selon le rôle choisi par l'admin (on ne peut pas le changer soi-même) :
+// chauffeur = Livraison + Commandes (lecture seule) ; préparateur = Préparer + Commandes ; admin = tout
+const tabBtn = v => document.querySelector(`#tabs button[data-v="${v}"]`);
 function applyRole(){
   if(!me) return;
-  $("tabAdm").hidden=!isAdmin();
-  document.querySelector('#tabs button[data-v="prep"]').hidden=!canPrep();
-  document.body.classList.toggle("notabs", !canPrep() && !isAdmin());
+  tabBtn("adm").hidden=!isAdmin(); tabBtn("prep").hidden=!canPrep(); tabBtn("liv").hidden=!canLiv();
   setNet(true);
-  const cur=lsGet("pr_view")||"prep"; setView(cur);
+  if(isDriver() && !lsGet("pr_drv_tour") && LIV.tour()) drvTour=LIV.tour();      // ses commandes : sur son tour
+  setView(lsGet("pr_view"));
+  LIV.refreshCounts();
 }
 function setView(v){
-  if(v==="adm" && !isAdmin()) v="prep";
-  if(v==="prep" && !canPrep()) v="drv";
+  if((v==="adm" && !isAdmin()) || (v==="prep" && !canPrep()) || (v==="liv" && !canLiv()) || !["prep","drv","liv","adm"].includes(v)) v=null;
+  if(!v) v = isDriver() ? "liv" : canPrep() ? "prep" : "drv";
   lsSet("pr_view",v);
-  ["prep","drv","adm"].forEach(k=>$("v-"+k).hidden=k!==v);
+  ["prep","drv","liv","adm"].forEach(k=>$("v-"+k).hidden=k!==v);
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  LIV.show(v==="liv");
   window.scrollTo({top:0});
 }
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $("btnRef").onclick=()=>{ sync(); pump(); toast("Actualisé",1200); };
-$("btnOut").onclick=()=>{ if(confirm("Se déconnecter ?")) logout(); };
+$("btnOut").onclick=()=>{ if(LIV.hasWork() ? confirm(LIV.t("lostPhotos")) : confirm("Se déconnecter ?")) logout(); };
 
-/* ================= Connexion ================= */
+/* ================= Connexion (on reste connecté jusqu'à « Se déconnecter ») ================= */
+async function sha(x){ try{ const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(x)); return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,"0")).join(""); }catch(e){ return null; } }
 $("btnLogin").onclick=async()=>{
-  const u=$("lu").value.trim(), p=$("lp").value;
-  if(!u || !p){ $("lerr").textContent="Entre ton nom et ton mot de passe."; return; }
-  $("btnLogin").disabled=true; $("lerr").textContent="";
+  const u=$("lu").value.trim(), p=$("lp").value, err=m=>{ $("lerr").textContent=m; };
+  if(!u || !p){ err("Entre ton nom et ton mot de passe."); return; }
+  $("btnLogin").disabled=true; err("");
+  const ck="pr_cred_"+u.toLowerCase(), h=await sha(u.toLowerCase()+"|"+p);
   try{ const role=await rpc("pl_login",{p_user:u, p_pass:p});
-    if(!role) $("lerr").textContent="Nom ou mot de passe incorrect.";
+    if(!role){ lsDel(ck); err("Nom ou mot de passe incorrect."); }
     else { let prole=null; try{ prole=await rpc("pr_whoami",{p_user:u, p_pass:p}); }catch(e){}
-      me={user:u, pass:p, role, prole}; lsSet("pr_session",me); startApp(); }
-  }catch(e){ $("lerr").textContent=e.net?"Pas de réseau. Réessaie.":"Erreur du serveur : "+e.message; }
+      if(h) lsSet(ck,{h, role, prole});
+      me={user:u, pass:p, role, prole}; lsSet("pr_session",me); startApp(); LIV.welcome(); }
+  }catch(e){
+    const c=lsGet(ck);
+    if(e.net && h && c && c.h===h){ me={user:u, pass:p, role:c.role, prole:c.prole}; lsSet("pr_session",me); startApp(); LIV.welcome(); }   // sans réseau : compte déjà connu sur ce téléphone
+    else err(e.net?"Pas de réseau. Ce compte doit d'abord se connecter une fois avec internet sur ce téléphone.":"Erreur du serveur : "+e.message);
+  }
   $("btnLogin").disabled=false;
 };
 $("lp").addEventListener("keydown",e=>{ if(e.key==="Enter") $("btnLogin").click(); });
@@ -1713,17 +2623,21 @@ function startApp(){
   synced=false; legacyDone=false; legacyAt=0; accounts=null; S.me=null;
   applyRole(); lastHash=""; renderAll(true); sync();
 }
-function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
-setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
+function logout(){ LIV.show(false); LIV.reset(); me=null; synced=false; accounts=null; lsDel("pr_session"); lsDel("pr_view"); lsDel("pr_drv_tour"); drvTour=null;
+  S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
+// mise à jour toutes les 10 s ; sur l'onglet Livraison (chauffeur en route, données mobiles) seulement toutes les 5 min
+const syncSoon=()=>{ if(!me || document.hidden) return; if(!$("v-liv").hidden && Date.now()-lastSync<300000) return; sync(); };
+setInterval(syncSoon,10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-10-b";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
-async function checkBuild(){ try{ if(cur || Date.now()-pickAt<180000) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
+const BUILD="2026-12-10-d";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+async function checkBuild(){ try{ if(cur || LIV.busy() || Date.now()-pickAt<180000) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ syncSoon(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
 setInterval(()=>{ if(!document.hidden) checkBuild(); },60000);
 window.addEventListener("online",()=>{ if(me){ sync(); setTimeout(pump,1500); } });
 
 me=lsGet("pr_session");
+if(!(me && me.user && me.pass)){ const o=lsGet("pl_session"); me = o && o.user && o.pass ? {user:o.user, pass:o.pass, role:o.role, prole:null} : null; }   // déjà connecté dans l'ancienne Preuve de livraison (même site)
 if(me && me.user && me.pass) startApp(); else { me=null; $("login").hidden=false; }
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
