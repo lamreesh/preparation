@@ -1308,7 +1308,7 @@ function renderDrv(){
     S.clients.filter(c=>matchQ(c.name,c.code,q)).forEach(c=>{ ordersOfClient(c).forEach(o=>seen.add(o.id)); rows.push(...clientRows(c)); });
     S.orders.filter(o=>!seen.has(o.id) && matchQ(o.client_name,o.code,q)).forEach(o=>rows.push(orderRow(o,{who:false})));
     box.insertAdjacentHTML("beforeend",`<div class="sec-t">Résultats <small>${rows.length}</small></div>`);
-    if(rows.length) rows.forEach(r=>list.appendChild(r)); else list.innerHTML=`<div class="empty">Aucun client trouvé pour « ${esc(q)} ».</div>`;
+    if(rows.length) rows.forEach(r=>list.appendChild(r)); else list.innerHTML=`<div class="empty"><b>Pas de résultat</b><br>Aucun client ni aucune commande ne correspond à « ${esc(q)} ».<br>Soit le nom est différent, soit la commande n'est pas encore scannée.</div>`;
     box.appendChild(list); return;
   }
   if(drvTour){
@@ -1340,10 +1340,12 @@ function showQSug(){
   const el=$("qSug"), q=$("q").value.trim();
   if(!q || document.activeElement!==$("q")){ el.hidden=true; return; }
   const seen=new Set(), l=[];
-  S.clients.filter(c=>matchQ(c.name,c.code,q)).forEach(c=>{ seen.add(norm(c.name)); l.push({name:c.name, tour:c.tour}); });
-  S.orders.forEach(o=>{ const k=norm(o.client_name); if(k && !seen.has(k) && matchQ(o.client_name,o.code||"",q)){ seen.add(k); l.push({name:o.client_name, tour:o.tour}); } });
-  el.innerHTML=""; l.slice(0,6).forEach(c=>{ const b=document.createElement("button"); b.type="button"; b.setAttribute("role","option");
-    b.innerHTML='<i class="dt"></i><span></span><small></small>'; b.children[0].style.background=tourOf(c.tour).color; b.children[1].textContent=c.name; b.children[2].textContent=c.tour||"";
+  S.clients.filter(c=>matchQ(c.name,c.code,q)).forEach(c=>{ seen.add(norm(c.name)); l.push({name:c.name, tour:c.tour, scanned:ordersOfClient(c).length>0}); });
+  S.orders.forEach(o=>{ const k=norm(o.client_name); if(k && !seen.has(k) && matchQ(o.client_name,o.code||"",q)){ seen.add(k); l.push({name:o.client_name, tour:o.tour, scanned:true}); } });
+  el.innerHTML="";
+  if(!l.length){ const d=document.createElement("div"); d.className="empty"; d.style.padding="12px 14px"; d.textContent="Pas de résultat · pas de commande"; el.appendChild(d); el.hidden=false; return; }
+  l.slice(0,6).forEach(c=>{ const b=document.createElement("button"); b.type="button"; b.setAttribute("role","option");
+    b.innerHTML='<i class="dt"></i><span></span><small></small>'; b.children[0].style.background=tourOf(c.tour).color; b.children[1].textContent=c.name; b.children[2].textContent=(c.tour||"")+(c.scanned?" · prête":" · pas scannée");
     b.onpointerdown=e=>e.preventDefault(); b.onclick=()=>{ $("q").value=c.name; el.hidden=true; $("q").blur(); renderDrv(); };
     el.appendChild(b); });
   el.hidden=!el.children.length;
@@ -1714,7 +1716,7 @@ function startApp(){
 function logout(){ me=null; synced=false; accounts=null; lsDel("pr_session"); S={tours:[],clients:[],orders:[],aisles:[],settings:{},me:null}; document.body.classList.remove("notabs"); $("app").hidden=true; $("login").hidden=false; $("lp").value=""; }
 setInterval(()=>{ if(me && !document.hidden) sync(); },10000);
 setInterval(()=>{ if(me){ pump(); migrateLegacy(); } },30000);
-const BUILD="2026-12-10-a";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
+const BUILD="2026-12-10-b";   // changer à chaque publication : l'appli se recharge seule si une version plus récente existe
 async function checkBuild(){ try{ if(cur || Date.now()-pickAt<180000) return; const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const BUILD="([^"]+)"/); if(m && m[1]!==BUILD) location.reload(); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && me){ sync(); pump(); } if(!document.hidden) checkBuild(); });
 window.addEventListener("load",()=>setTimeout(checkBuild,2500));
